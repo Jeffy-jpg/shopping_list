@@ -1,30 +1,21 @@
-import json
-import os
-import customtkinter as ctk
 from typing import Tuple
+import customtkinter as ctk
+import inventory_db
+from tkinter import messagebox
+from datetime import datetime
+
 
 
 class ShoppingListPanel (ctk.CTkFrame):
     def __init__(self,master):
         super().__init__(master, width = 500, corner_radius=8, fg_color="#1e1e1e")
 
-        self.DATA_FILE = "shopping_data.json"
+        inventory_db.init_db()
 
 
-        self.shopping_data = { }
-         #   "Groceries": [{"name":"milk", "date": "12/2/3", "quantity":1, "price":2.50 }],
-          #  "Hardware": [{"name":"hammer", "date": "12/2/3", "quantity":1, "price":15.00 }],
-           # "Clothing":[{"name":"T-Shirt", "date": "12/2/3", "quantity":1, "price":50.00 }]
-        
-
-
+        self.shopping_data = {}
         self.item_history = {}
-           # "item_ID": name + date : [{ "adj_method": "Manual Adjust", "difference": 45,
-            #                            "new_fig": 100, "comment": "Fixing the system amount", 
-             #                           "time_changed": "adding date format here"}]
         
-
-
         self.current_category = "Groceries"
 
         self.load_from_file()
@@ -39,11 +30,26 @@ class ShoppingListPanel (ctk.CTkFrame):
                                         font=("Segoe UI", 18, "bold"))
         self.title_label.pack(side="left", anchor="w")
 
+        #TODO add commands to the import button salomo 
+        #This passes the list from export to be adjusted based on what you bought
+        self.import_btn = ctk.CTkButton(self.header_frame, text = "Edit Stock", width=90,
+                                          fg_color="#10B981", hover_color="#059669",
+                                          font=("Segoe UI", 12, "bold"),
+                                            command = self.open_edit_stock)
+        self.import_btn.pack(side="right", padx=10)
+
+        #TODO add command to the export button salomo 
+        self.export_btn = ctk.CTkButton(self.header_frame, text= "Export List", width=90,
+                                          fg_color="#10B981", hover_color="#059669",
+                                          font=("Segoe UI", 12, "bold"),
+                                           command= self.open_export_popup)
+        self.export_btn.pack(side="right", padx=10)
+
         self.open_add_btn = ctk.CTkButton(self.header_frame, text= "Add Item", width=90,
                                           fg_color="#10B981", hover_color="#059669",
                                           font=("Segoe UI", 12, "bold"), 
                                           command=self.open_add_popup)
-        self.open_add_btn.pack(side="right")
+        self.open_add_btn.pack(side="right", padx=10)
 
         self.scroll_frame = ctk.CTkScrollableFrame(self, fg_color="transparent")
         self.scroll_frame.pack(fill="both", expand = True, padx = 15, pady = (0,10))  
@@ -65,7 +71,6 @@ class ShoppingListPanel (ctk.CTkFrame):
 
         for index, item in enumerate(self.shopping_data[category_name]):
             item_name = item["name"]
-            is_checked = item["checked"]
             qty = item["quantity"]
             price = item["price"]
 
@@ -73,17 +78,13 @@ class ShoppingListPanel (ctk.CTkFrame):
             item_row.pack(pady=10, padx=5, fill="x")
             self.row_frames.append(item_row)
 
-            #cb = ctk.CTkCheckBx(item_row, text = item_name, font=("segoe UI", 13))
-            #if is_checked:
-                #cb.select()
+
             item_label = ctk.CTkLabel(item_row, text =item_name, font =("segoe UI", 15, "bold"))
             item_label.pack(side="left", fill="x", expand=False, padx=10, pady=10)
-            #cb.configure(command=lambda i= index, c=cb: self.toggle_item(i,c))
-            #cb.pack(side="left", fill="x", expand=True)
-            #self.checkbox_widget.append(cb)
+
 
             total_cost = qty * price
-            info_text = f"Current Stock: {qty}" 
+            info_text = f"Current Stock:{qty} || UnitPrice: {price}" 
 
 
             edit_btn = ctk.CTkButton(item_row, text ="✎", width=28, height=28,
@@ -103,29 +104,58 @@ class ShoppingListPanel (ctk.CTkFrame):
     def open_edit_popup(self, index, item_dict):
         EditItemModal(self, index, item_dict)
 
+    def open_export_popup(self):
+        export_list_modal (self)
+
+    def open_edit_stock(self):
+        edit_stock_modal(self)
+
     def update_item_details(self, index, updated_name, updated_qty, updated_price):
-        self.shopping_data[self.current_category][index]["name"]=updated_name
-        self.shopping_data[self.current_category][index]["quantity"] = updated_qty
-        self.shopping_data[self.current_category][index]["price"]= updated_price
+        item = self.shopping_data[self.current_category][index]
+        old_qty = item ["quantity"]
+        date_added = item.get("date_added", "")
+
+        diff = updated_qty - old_qty
+        #TODO tenzin review datetime
+        if diff != 0:
+            now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+            item_id = f"{item['name']}_{date_added}"
+            self.item_history.setdefault(item_id, []).append({
+                "adj_method": "Manual Adjust",
+                "difference": diff,
+                "new_figure": updated_qty,
+                "comment": "User Update",
+                "date_updated": now
+            })
+
+        item["name"] = updated_name
+        item["quantity"] = updated_qty
+        item["price"] = updated_price
         self.save_to_file()
         self.refresh_list(self.current_category)
 
-    def append_new_item(self, name, quantity, price):
+    def append_new_item(self, name, quantity, price, now):
         if self.current_category not in self.shopping_data:
             self.shopping_data[self.current_category] = []
+        now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         self.shopping_data[self.current_category].append({
             "name":name,
-            "checked":False,
+            "date_added":now,
             "quantity": quantity,
             "price": price
         })
+        item_id = f"{name}_{now}"
+        self.item_history.setdefault(item_id, []).append({
+            "adj_method": "Initial Stock",
+            "difference": quantity,
+            "new_figure": quantity,
+            "comment": "Item added to inventory",
+            "date_updated": now
+
+        })
+
         self.save_to_file()
         self.refresh_list(self.current_category)
-    
-    def toggle_item(self, index, checkbox_widget):
-        new_state = checkbox_widget.get() == 1
-        self.shopping_data[self.current_category][index]["checked"] = new_state
-        self.save_to_file()
 
     def delete_item(self, index):
         self.shopping_data[self.current_category].pop(index)
@@ -139,34 +169,24 @@ class ShoppingListPanel (ctk.CTkFrame):
 
     def save_to_file(self):
         try:
-            with open(self.DATA_FILE, "w") as f:
-                json.dump(self.shopping_data, f, indent=4)
-            print("Data Successfully Saved")
+            inventory_db.save_all(self.shopping_data, self.item_history)
+            print("Data sucessfully saved")
 
         except Exception as e: 
             print(f"Error saving file: {e}")
 
 
-        
-        analytics = getattr(self.master, "analytics_frame", None)
-        if analytics:
-            analytics.update_analytics()
-
     def load_from_file(self):
-        if os.path.exists(self.DATA_FILE):
-            try:
-                with open(self.DATA_FILE, "r") as f:
-                    self.shopping_data = json.load(f)
+        try:
+            self.shopping_data, self.item_history = inventory_db.load_all()
 
-                if self.shopping_data:
-                    self.current_category = list(self.shopping_data.keys())[0]
-                print("Successfully Loaded Data")
+            if self.shopping_data:
+                self.current_category = list(self.shopping_data.keys())[0]
+            print("File loaded Successfully")
 
-            except Exception as e:
-                print(f"Error Loading Data: {e}")
-                
-
-
+        except Exception as e:
+            print(f"Error Loading Data: {e}")   
+           
 
 class AddItemModal(ctk.CTkToplevel):
     def __init__(self, parent_panel):
@@ -174,7 +194,6 @@ class AddItemModal(ctk.CTkToplevel):
         self.parent_panel = parent_panel
 
         self.title("Add Item To List")
-        self.geometry("300x250")
         self.resizable(False, False)
 
         self.attributes("-topmost", True)
@@ -183,29 +202,50 @@ class AddItemModal(ctk.CTkToplevel):
         lbl = ctk.CTkLabel(self, text="New Item Details", font=("Segoe UI", 16, "bold"))
         lbl.pack(pady=10)
 
-        self.name_label =ctk.CTkLabel(self, text="Item Name", font=("Segoe UI", 12, "bold"))
-        self.name_label.pack(fill="x", expand=False, padx=30, pady=(5,0))
-
+        #NAME ENTRY AND LABEL
+        self.name_label =ctk.CTkLabel(self, text="Item Name:", font=("Segoe UI", 12, "bold"))
+        self.name_label.pack(anchor = "w", expand=True, padx=30, pady=(5,0))
         self.name_entry = ctk.CTkEntry(self,placeholder_text="Item Name")
-        self.name_entry.pack(fill="x", padx=30, pady=5)  
+        self.name_entry.pack(fill="x", padx=30, pady=(0,5))  
 
+        #QUANTITY ENTRY AND LABEL
+        self.qty_label = ctk.CTkLabel(self,  text="Quantity:", font=("Segoe UI", 12, "bold"))
+        self.qty_label.pack(anchor = "w", expand=True, padx=30, pady=(5,0))
         self.qty_entry = ctk.CTkEntry(self, placeholder_text="Quantity")
         self.qty_entry.insert(0,"1")
-        self.qty_entry.pack(fill="x", padx=30, pady=5)
+        self.qty_entry.pack(fill="x", padx=30, pady=(0,5))
 
+        #PRICE ENTRY AND LABEL
+        self.price_label = ctk.CTkLabel(self,  text="Price:", font=("Segoe UI", 12, "bold"))
+        self.price_label.pack(anchor = "w", expand=True, padx=30, pady=(5,0))        
         self.price_entry = ctk.CTkEntry(self, placeholder_text="Price ($)")
-        self.price_entry.pack(fill="x", pady=30, padx=5, expand =False)
+        self.price_entry.pack(fill="x", pady=(0,5), padx=30, expand =False)
+
+        #LOW STOCK ENTRY AND LABEL
+        self.lowstock_label = ctk.CTkLabel(self,  text="Low Stock Treshold:",
+                                            font=("Segoe UI", 12, "bold"))
+        self.lowstock_label.pack(anchor = "w", expand=True, padx=30, pady=(5,0))        
+        self.lowstock_entry = ctk.CTkEntry(self, placeholder_text="Low Stock")
+        self.lowstock_entry.insert(0, "0")
+        self.lowstock_entry.pack(fill="x", pady=(0,5), padx=30, expand =False)
+
+
+        #TODO display date and time created here Tenzin
+        self.date_label = ctk.CTkLabel(self, text = f"Date Created: ",
+                                        font=("Segoe UI", 12, "bold"))
+        self.date_label.pack(anchor = "w", expand=True, padx=30, pady=(5,0))
+        
 
         btn_frame = ctk.CTkFrame(self, fg_color="transparent")
-        btn_frame.pack(fill="x", padx=30, pady=5)
+        btn_frame.pack(fill="x", padx=30, pady=20)
 
         cancel_btn = ctk.CTkButton(btn_frame, text="Cancel", width=110, fg_color="#64748B",
                                    command=self.destroy)
-        cancel_btn.pack(side="left")
+        cancel_btn.pack(side="left", padx=(0,5))
 
         save_btn = ctk.CTkButton(btn_frame, text = "Add Item", width=110, fg_color="#059669",
                                command=self.add_data)
-        save_btn.pack(side="right")
+        save_btn.pack(side="right", padx=(5,0))
 
     def add_data(self):
         name = self.name_entry.get().strip()
@@ -222,8 +262,8 @@ class AddItemModal(ctk.CTkToplevel):
                 price = float(price_str) if price_str else 0.0
             except ValueError:
                 price = 0.0
-
-            self.parent_panel.append_new_item(name, quantity, price)
+            #TODO replace with date function tenzin
+            self.parent_panel.append_new_item(name, quantity, price, "2026-11-25") 
             self.destroy()
 
 class EditItemModal(ctk.CTkToplevel):
@@ -270,24 +310,36 @@ class EditItemModal(ctk.CTkToplevel):
         self.price_entry.insert(0, str(item_dict["price"]))
         self.price_entry.pack(fill="x", padx=30, pady=(0,5))
 
+        self.lowstock_label = ctk.CTkLabel(self.mainframe,  text="Low Stock Treshold:",
+                                            font=("Segoe UI", 12, "bold"))
+        self.lowstock_label.pack(anchor = "w", expand=True, padx=30, pady=(5,0))        
+        self.lowstock_entry = ctk.CTkEntry(self.mainframe, placeholder_text="Low Stock")
+        self.lowstock_entry.insert(0, "0")
+        self.lowstock_entry.pack(fill="x", pady=(0,5), padx=30, expand =False)
+
+        #TODO add date modified display here tenzin
+        self.mod_date_label = ctk.CTkLabel(self.mainframe, text= f"Date Modified:",
+                                           font=("Segoe UI", 12, "bold"))
+        self.mod_date_label.pack(anchor="w", expand=True, padx=30, pady=(5,0))
+
         btn_frame = ctk.CTkFrame(self.mainframe, fg_color="transparent")
         btn_frame.pack(fill="x", padx=30, pady=(15,5))
 
-        cancel_btn = ctk.CTkButton(btn_frame, text="cancel", width= 110,
+        cancel_btn = ctk.CTkButton(btn_frame, text="cancel", width = 110,
                                   fg_color="#64748B", command=self.destroy)
-        cancel_btn.pack(side="left", padx=(5,0))
+        cancel_btn.pack(side="left", padx=(0,5))
 
         save_btn = ctk.CTkButton(btn_frame, text="Save Changes", width=110, fg_color="#10B981",
                                  hover_color="#059669", command=self.save_data)
-        save_btn.pack(side="right", padx= (5,5))
+        save_btn.pack(side="right", padx= (5,0))
 
-        del_frame =ctk.CTkFrame(self, fg_color="transparent", width=110)
+        del_frame =ctk.CTkFrame(self.mainframe, fg_color="transparent")
         del_frame.pack(fill="x", padx=30, pady=5)
 
         del_btn= ctk.CTkButton(del_frame, text="🗑 Delete Item", fg_color="#EF4444",
                                hover_color="#DC2626", font=("Segoe UI", 12, "bold"),
                                command=self.delete_data)
-        del_btn.pack(fill="x",pady=5)
+        del_btn.pack(fill="x")
 
     def save_data(self):
         name = self.name_entry.get().strip()
@@ -309,5 +361,33 @@ class EditItemModal(ctk.CTkToplevel):
             self.destroy()
 
     def delete_data(self):
-        self.parent_panel.delete_item(self.item_index)
-        self.destroy()
+        confirm = messagebox.askyesno("Confirmation",
+                                      f"Are you sure you want to delete this item?")
+        if confirm: 
+            self.parent_panel.delete_item(self.item_index)
+            self.destroy()
+            return
+
+class export_list_modal(ctk.CTkToplevel):
+    def __init__(self, parent_panel):
+        super().__init__(parent_panel)
+        self.parent_panel = parent_panel
+        self.title ("Export List for Shopping")
+        self.attributes("-topmost", True)
+        self.grab_set()
+
+        self.mainframe = ctk.CTkFrame(self)
+        self.mainframe.pack(fill="both", expand = True)
+        #TODO salomo you can put you stuff there
+        
+class edit_stock_modal(ctk.CTkToplevel):
+    def __init__(self, parent_panel):
+        super().__init__(parent_panel)
+        self.parent_panel = parent_panel
+        self.title("Edit Recent Export List as Import")
+        self.attributes("-topmost", True)
+        self.grab_set()
+
+        self.mainframe = ctk.CTkFrame(self)
+        self.mainframe.pack(fill="both", expand = True)
+        #TODO salomo you can put stuff here too
