@@ -1,5 +1,4 @@
-import json
-import os
+from typing import Tuple
 import customtkinter as ctk
 import inventory_db
 from tkinter import messagebox
@@ -32,15 +31,18 @@ class ShoppingListPanel (ctk.CTkFrame):
         self.title_label.pack(side="left", anchor="w")
 
         #TODO add commands to the import button salomo 
-        self.import_btn = ctk.CTkButton(self.header_frame, text = "Import List", width=90,
+        #This passes the list from export to be adjusted based on what you bought
+        self.import_btn = ctk.CTkButton(self.header_frame, text = "Edit Stock", width=90,
                                           fg_color="#10B981", hover_color="#059669",
-                                          font=("Segoe UI", 12, "bold"))
+                                          font=("Segoe UI", 12, "bold"),
+                                            command = self.open_edit_stock)
         self.import_btn.pack(side="right", padx=10)
 
         #TODO add command to the export button salomo 
         self.export_btn = ctk.CTkButton(self.header_frame, text= "Export List", width=90,
                                           fg_color="#10B981", hover_color="#059669",
-                                          font=("Segoe UI", 12, "bold"))
+                                          font=("Segoe UI", 12, "bold"),
+                                           command= self.open_export_popup)
         self.export_btn.pack(side="right", padx=10)
 
         self.open_add_btn = ctk.CTkButton(self.header_frame, text= "Add Item", width=90,
@@ -101,6 +103,12 @@ class ShoppingListPanel (ctk.CTkFrame):
 
     def open_edit_popup(self, index, item_dict):
         EditItemModal(self, index, item_dict)
+
+    def open_export_popup(self):
+        export_list_modal (self)
+
+    def open_edit_stock(self):
+        edit_stock_modal(self)
 
     def update_item_details(self, index, updated_name, updated_qty, updated_price):
         item = self.shopping_data[self.current_category][index]
@@ -177,7 +185,8 @@ class ShoppingListPanel (ctk.CTkFrame):
             print("File loaded Successfully")
 
         except Exception as e:
-            print(f"Error Loading Data: {e}")               
+            print(f"Error Loading Data: {e}")   
+           
 
 class AddItemModal(ctk.CTkToplevel):
     def __init__(self, parent_panel):
@@ -213,7 +222,7 @@ class AddItemModal(ctk.CTkToplevel):
         self.price_entry.pack(fill="x", pady=(0,5), padx=30, expand =False)
 
         #LOW STOCK ENTRY AND LABEL
-        self.lowstock_label = ctk.CTkLabel(self,  text="Low Stock Amount:",
+        self.lowstock_label = ctk.CTkLabel(self,  text="Low Stock Treshold:",
                                             font=("Segoe UI", 12, "bold"))
         self.lowstock_label.pack(anchor = "w", expand=True, padx=30, pady=(5,0))        
         self.lowstock_entry = ctk.CTkEntry(self, placeholder_text="Low Stock")
@@ -301,7 +310,7 @@ class EditItemModal(ctk.CTkToplevel):
         self.price_entry.insert(0, str(item_dict["price"]))
         self.price_entry.pack(fill="x", padx=30, pady=(0,5))
 
-        self.lowstock_label = ctk.CTkLabel(self.mainframe,  text="Low Stock Amount:",
+        self.lowstock_label = ctk.CTkLabel(self.mainframe,  text="Low Stock Treshold:",
                                             font=("Segoe UI", 12, "bold"))
         self.lowstock_label.pack(anchor = "w", expand=True, padx=30, pady=(5,0))        
         self.lowstock_entry = ctk.CTkEntry(self.mainframe, placeholder_text="Low Stock")
@@ -358,3 +367,27 @@ class EditItemModal(ctk.CTkToplevel):
             self.parent_panel.delete_item(self.item_index)
             self.destroy()
             return
+
+class export_list_modal(ctk.CTkToplevel):
+    def __init__(self, parent_panel):
+        super().__init__(parent_panel)
+        self.parent_panel = parent_panel
+        self.title ("Export List for Shopping")
+        self.attributes("-topmost", True)
+        self.grab_set()
+
+        self.mainframe = ctk.CTkFrame(self)
+        self.mainframe.pack(fill="both", expand = True)
+        #TODO salomo you can put you stuff there
+        
+class edit_stock_modal(ctk.CTkToplevel):
+    def __init__(self, parent_panel):
+        super().__init__(parent_panel)
+        self.parent_panel = parent_panel
+        self.title("Edit Recent Export List as Import")
+        self.attributes("-topmost", True)
+        self.grab_set()
+
+        self.mainframe = ctk.CTkFrame(self)
+        self.mainframe.pack(fill="both", expand = True)
+        #TODO salomo you can put stuff here too
