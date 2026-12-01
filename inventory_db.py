@@ -124,27 +124,3 @@ def delete_item(item_id):
                  (item_id, item_name, category, "Deleted", -qty, 0, "Item deleted from inventory", now))
         conn.execute("DELETE FROM inventory WHERE id = ?", (item_id,))
        
-def load_all():
-    shopping_data = {}
-    item_history = {}
-
-    with sqlite3.connect(DB_FILE) as conn:
-        conn.row_factory = sqlite3.Row
-
-        for row in conn.execute("SELECT * FROM inventory"):
-            shopping_data.setdefault(row["category"], []).append({
-                "name": row ["name"],
-                "date_added": row["date_added"],
-                "quantity": row ["quantity"],
-                "price": row ["price"],
-            })
-
-        for row in conn.execute("SELECT * FROM item_history"):
-            item_history.setdefault(row["item_id"], []).append({
-                "adj_method": row ["adj_method"],
-                "difference": row ["difference"],
-                "new_figure": row ["new_figure"],
-                "comment": row ["comment"],
-                "date_updated": row ["date_updated"],
-            })
-    return shopping_data, item_history

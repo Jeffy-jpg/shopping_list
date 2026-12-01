@@ -1,25 +1,14 @@
-import os
-import json
 import customtkinter as ctk
 from tkinter import messagebox
+import inventory_db
 
 class CategorySidebar(ctk.CTkFrame):
     def __init__(self, master):
         super().__init__(master, width=250, corner_radius=0, fg_color= "transparent")
 
 
-        DATA_FILE = "shopping_data.json"
-        default_cats = ["Groceries", "Hardware", "Clothing"]
-
-        if os.path.exists(DATA_FILE):
-            try:
-                with open(DATA_FILE, "r") as f:
-                    data = json.load(f)
-                    self.categories = list(data.keys()) if data else default_cats
-            except Exception:
-                self.categories = default_cats
-        else: 
-            self.categories = default_cats
+        inventory_db.init_db()
+        self.categories = inventory_db.get_categories()
 
         self.button_widget = []
         self.selected_category = self.categories[0] if self.categories else "Groceries"
@@ -60,7 +49,7 @@ class CategorySidebar(ctk.CTkFrame):
             btn.destroy()
 
         self.button_widget.clear()
-
+        self.categories = inventory_db.get_categories()
         for category_name in self.categories:
             if category_name == self.selected_category:
                 fg_col = "#3B82F6"
