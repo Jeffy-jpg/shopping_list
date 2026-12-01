@@ -76,7 +76,7 @@ class CategorySidebar(ctk.CTkFrame):
                 return
             
             if new_cat not in self.categories:
-                self.categories.append(new_cat)
+                inventory_db.add_category(new_cat)
                 self.selected_category = new_cat
                 self.cat_entry.delete(0, 'end') #this is to empty the entry slot
                 self.render_btn()
