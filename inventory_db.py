@@ -4,25 +4,32 @@ DB_FILE = "inventory.db"
 
 def init_db():
     with sqlite3.connect(DB_FILE) as conn:
+
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS categories(
+                name TEXT PRIMARY KEY)
+            """)
+
         conn.execute("""
             CREATE TABLE IF NOT EXISTS inventory (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            category TEXT NOT NULL,
-            name TEXT NOT NULL,
-            date_added TEXT NOT NULL, 
-            quantity INTEGER,
-            price REAL)        
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                category TEXT NOT NULL,
+                name TEXT NOT NULL,
+                date_added TEXT NOT NULL, 
+                quantity INTEGER,
+                price REAL
+                low_stock INTEGER DEFAULT 0)        
         """)
 
         conn.execute("""
             CREATE TABLE IF NOT EXISTS item_history(
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            item_id TEXT NOT NULL,
-            adj_method TEXT,
-            difference INTEGER,
-            new_figure INTEGER, 
-            comment TEXT,
-            date_updated TEXT)
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                item_id TEXT NOT NULL,
+                adj_method TEXT,
+                difference INTEGER,
+                new_figure INTEGER, 
+                comment TEXT,
+                date_updated TEXT)
         """)
 
 def save_all(shopping_data, item_history):
