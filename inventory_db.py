@@ -1,4 +1,5 @@
 import sqlite3
+from datetime import datetime
 
 DB_FILE = "inventory.db"
 
@@ -24,7 +25,9 @@ def init_db():
         conn.execute("""
             CREATE TABLE IF NOT EXISTS item_history(
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
-                item_id TEXT NOT NULL,
+                item_id INTEGER NOT NULL,
+                item_name TEXT,
+                category TEXT,
                 adj_method TEXT,
                 difference INTEGER,
                 new_figure INTEGER, 
@@ -32,46 +35,95 @@ def init_db():
                 date_updated TEXT)
         """)
 
-def save_all(shopping_data, item_history):
+
+# CATEGORY QUERIES
+def get_categories():
+    with sqlite3.connect(DB_FILE) as conn:
+        rows = conn.execute("SELECT name FROM categories").fetchall()
+        return [row[0] for row in rows]
+
+
+def add_category(name): 
+    with sqlite3.connect(DB_FILE) as conn:
+        conn.execute("INSERT OR IGNORE INTO categories (name) VALUES (?)", (name,))
+        
+def delete_category(name):
+    now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    with sqlite3.connect(DB_FILE) as conn:
+        items = conn.execute("SELECT id, name, quantity FROM invrentory WHERE category = ?",
+                              (name,)).fetchall()
+        for item_id, item_name, qty, in items:           
+            conn.execute("""    
+                INSERT INTO item_history (item_id, item_name, category, adj_method,
+                difference new_figure, comment, date_updated)
+                VALUES(?,?,?,?,?,?,?,?)""",
+                 (item_id, item_name, name,
+                  "Category Deleted", -qty, 0, f"Category '{name}' deleted", now))
+        conn.execute("DELETE FROM invetory WHERE category = ?", (name,))
+        conn.execute("DELETE FROM categories WHERE name = ?", (name,))
+
+
+#INVENTORY QUERIES
+def get_items_by_category(category):
+    with sqlite3.connect(DB_FILE) as conn:
+        conn.row_factory = sqlite3.Row
+        rows = conn.execute(
+            "SELECT * FROM inventory WHERE category = ?", (category,)
+        ).fetchall()
+    return[dict(row) for row in rows]
+
+def add_item(category, name, quantity, price, low_stock=0):
+    now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     with sqlite3.connect(DB_FILE) as conn:
         cur = conn.cursor()
+        cur.execute("INSERT OR IGNORE INTO categories (name) CALUES (?)", (category,))
+        cur.execute("""
+            INSERT INTO inventory (category, name, date_added, quantity, price, low_stock)
+            VALUES(?,?,?,?,?,?)""",
+            (category, name, now, quantity, price, low_stock ))
 
-        cur.execute("DELETE FROM inventory")
-        inventory_rows = [
-            (
-            category,
-            item ["name"], 
-            item.get("date_added", ""), #TODO replace this when dateadded dunction is completed
-            item ["quantity"],
-            item ["price"],
-            )
-            for category, items in shopping_data.items()
-            for item in items
-        ]
-        cur.executemany("""
-        INSERT INTO inventory
-        (category, name, date_added, quantity, price)
-        VALUES  (?,?,?,?,?)""", inventory_rows)
+        new_id = cur.lastrowid
 
-        cur.execute("DELETE FROM item_history")
-        history_rows = [
-            (
-                item_id,
-                entry["adj_method"],
-                entry["difference"],
-                entry["new_figure"],
-                entry["comment"],
-                entry["date_updated"],
-            )
-        for item_id, entries in item_history.items()
-        for entry in entries
-        ]
+        cur.execute("""
+            INSERT INTO item_history(item_id, item_name, category, adj_method, difference, new_figure,
+            comment, date_updated)
+            VALUES(?,?,?,?,?,?,?,?)""",
+            (new_id, name, category, "Initial Stock", quantity, quantity, "Item added to inventory", now))
 
-        cur.executemany("""
-        INSERT INTO item_history(
-        item_id, adj_method, difference, new_figure, comment, date_updated)
-        VALUES (?,?,?,?,?,?) """, history_rows)
+def update_item(item_id, new_name, old_qty, new_qty, new_price, low_stock=0):
+    now = now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    with sqlite3.connect(DB_FILE) as conn:
+        row = conn.execute("SELECT category FROM inventory WHERE id = ?", (item_id)).fetchall()
+        category = row[0] if row else ""
 
+        conn.execute("""
+            UPDATE inventory
+            SET name = ?, quantity = ?, price = ?, low_stock = ?
+            WHERE id = ?""",
+            (new_name, new_qty, new_price, low_stock, item_id))
+
+        diff = new_qty - old_qty
+        if diff != 0:
+            conn.execute("""
+            INSERT INTO item_history
+            (item_id, item_name, category, adj_method, difference, new_figure, comment, date_updated)
+            VALEUS(?,?,?,?,?,?,?,?)""", (item_id, new_name, category, "Manual Adjust",
+                                          diff, new_qty, "User Update", now))
+
+def delete_item(item_id):
+    now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    with sqlite3.connect(DB_FILE) as conn:
+        row = conn.execute("SELECT name, category, qunatity FROM inventory WHERE id = ?", 
+                           (item_id,)).fetchone()
+        if row:
+            item_name, category, qty = row
+            conn.execute("""
+                INSERT INTO item_history (item_id, item_name, category, adj_method,
+                difference, new_figure, comment, date_updated)
+                 VALUES(?,?,?,?,?,?,?,?)""",
+                 (item_id, item_name, category, "Deleted", -qty, 0, "Item deleted from inventory", now))
+        conn.execute("DELETE FROM inventory WHERE id = ?", (item_id,))
+       
 def load_all():
     shopping_data = {}
     item_history = {}
