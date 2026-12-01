@@ -32,7 +32,7 @@ class ShoppingListPanel (ctk.CTkFrame):
 
         #TODO add commands to the import button salomo 
         #This passes the list from export to be adjusted based on what you bought
-        self.import_btn = ctk.CTkButton(self.header_frame, text = "Edit Stock", width=90,
+        self.import_btn = ctk.CTkButton(self.header_frame, text = "Edit Low Stock", width=90,
                                           fg_color="#10B981", hover_color="#059669",
                                           font=("Segoe UI", 12, "bold"),
                                             command = self.open_edit_stock)
