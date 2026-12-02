@@ -2,6 +2,7 @@ import customtkinter as ctk
 from sidebar import CategorySidebar
 from list import ShoppingListPanel
 from tkinter import *
+from history import HistoryPanel
 
 ctk.set_appearance_mode("dark")
 #main window
@@ -22,6 +23,7 @@ class App(ctk.CTk):
         self.grid_rowconfigure(0, weight=1)
         self.grid_rowconfigure(1, weight = 9)
 
+        self.showing_history = False
 
         #side_bar Frame
         self.sidebar_frame = CategorySidebar(self)
@@ -35,12 +37,36 @@ class App(ctk.CTk):
                                        font=("arial", 15, "bold"), corner_radius= 8)
         self.noti_btn.pack(side="right", pady = 10, padx = 10, ipadx = 10, ipady =5)
         self.history_btn = ctk.CTkButton(self.nav_bar, text = "Item History",
-                                       font=("arial", 15, "bold"), corner_radius= 8)
+                                       font=("arial", 15, "bold"), corner_radius= 8,
+                                         command=self.toggle_history_panel)
         self.history_btn.pack(side="right", pady = 10, padx = 10, ipadx = 10, ipady =5)
 
         #item list frame
         self.list_frame = ShoppingListPanel(self)
         self.list_frame.grid(row =1, column = 2, rowspan=2, columnspan = 2, padx=20, pady=20, sticky ="nsew")
+
+        self.history_frame = HistoryPanel(self)
+
+    def toggle_history_panel(self):
+        if not self.showing_history:
+            self.sidebar_frame.grid_remove()
+            self.list_frame.grid_remove()
+
+            self.nav_bar.grid(row= 0, column =2, columnspan=4,  sticky ="nsew", padx=20, pady =(20, 0))
+            self.history_frame.grid(row= 1, column =0, columnspan=4,  sticky ="nsew", padx=20, pady =(20))
+
+            self.history_btn.configure(text = "Home Page")
+            self.showing_history = True
+        else:
+            self.history_frame.grid_remove()
+
+            self.nav_bar.grid(row= 0, column =2, columnspan=2,  sticky ="nsew", padx=20, pady =(20, 0))
+            self.sidebar_frame.grid()
+            self.list_frame.grid()
+
+            self.history_btn.configure(text = "Item History")
+
+            self.showing_history = False
 
 
     def change_category(self, category_name):
