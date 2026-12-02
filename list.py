@@ -5,7 +5,50 @@ import inventory_db
 from tkinter import messagebox
 from datetime import datetime
 
+DATE_FMT = "%Y-%m-%d %H:%M:%S"
 
+
+def current_timestamp() -> str:
+    return datetime.now().strftime(DATE_FMT)
+
+
+def parse_low_stock(value) -> int:
+    try:
+        return max(0, int(str(value).strip()))
+    except (TypeError, ValueError):
+        return 0
+
+
+def get_stock_status(item: dict) -> str:
+    qty = item.get("quantity", 0)
+    threshold = parse_low_stock(item.get("low_stock", 0))
+
+    if qty <= 0:
+        return "Out of Stock"
+    if threshold > 0 and qty <= threshold:
+        return "Low Stock"
+    return "In Stock"
+
+
+def notify_stock_changes(prev_status: str | None, item: dict):
+    curr_status = get_stock_status(item)
+    if curr_status == prev_status:
+        return
+
+    name = item.get("name", "Item")
+    qty = item.get("quantity", 0)
+    threshold = parse_low_stock(item.get("low_stock", 0))
+
+    if curr_status == "Out of Stock":
+        messagebox.showwarning(
+            "Out of Stock",
+            f"'{name}' is Out of Stock (Current Stock: {qty}).",
+        )
+    elif curr_status == "Low Stock":
+        messagebox.showwarning(
+            "Low Stock",
+            f"'{name}' is Low on Stock (Current Stock: {qty}, Low Stock Limit: {threshold}).",
+        )
 
 class ShoppingListPanel (ctk.CTkFrame):
     def __init__(self,master):
@@ -102,52 +145,66 @@ class ShoppingListPanel (ctk.CTkFrame):
     def open_edit_popup(self, index, item_dict):
         EditItemModal(self, index, item_dict)
 
-    def update_item_details(self, index, updated_name, updated_qty, updated_price):
+    def update_item_details(self, index, updated_name, updated_qty, updated_price, updated_low_stock=None):
         item = self.shopping_data[self.current_category][index]
-        old_qty = item ["quantity"]
+        old_qty = item["quantity"]
+        prev_status = get_stock_status(item)
         date_added = item.get("date_added", "")
+        now = current_timestamp()
 
         diff = updated_qty - old_qty
-        #TODO tenzin review datetime
         if diff != 0:
-            now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
             item_id = f"{item['name']}_{date_added}"
             self.item_history.setdefault(item_id, []).append({
                 "adj_method": "Manual Adjust",
                 "difference": diff,
                 "new_figure": updated_qty,
                 "comment": "User Update",
-                "date_updated": now
+                "date_updated": now,
             })
 
         item["name"] = updated_name
         item["quantity"] = updated_qty
         item["price"] = updated_price
+        if updated_low_stock is not None:
+            item["low_stock"] = parse_low_stock(updated_low_stock)
+        elif "low_stock" not in item:
+            item["low_stock"] = 0
+        item["date_modified"] = now
+
         self.save_to_file()
         self.refresh_list(self.current_category)
+        notify_stock_changes(prev_status, item)
 
-    def append_new_item(self, name, quantity, price, now):
+    def append_new_item(self, name, quantity, price, date_created=None, low_stock=0):
         if self.current_category not in self.shopping_data:
             self.shopping_data[self.current_category] = []
-        now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-        self.shopping_data[self.current_category].append({
-            "name":name,
-            "date_added":now,
+
+        timestamp = date_created or current_timestamp()
+        threshold = parse_low_stock(low_stock)
+
+        new_item = {
+            "name": name,
+            "date_added": timestamp,
+            "date_modified": timestamp,
             "quantity": quantity,
-            "price": price
-        })
-        item_id = f"{name}_{now}"
+            "price": price,
+            "low_stock": threshold,
+        }
+        self.shopping_data[self.current_category].append(new_item)
+
+        item_id = f"{name}_{timestamp}"
         self.item_history.setdefault(item_id, []).append({
             "adj_method": "Initial Stock",
             "difference": quantity,
             "new_figure": quantity,
             "comment": "Item added to inventory",
-            "date_updated": now
-
+            "date_updated": timestamp,
         })
 
         self.save_to_file()
         self.refresh_list(self.current_category)
+        notify_stock_changes(None, new_item)
 
     def delete_item(self, index):
         self.shopping_data[self.current_category].pop(index)
@@ -221,8 +278,8 @@ class AddItemModal(ctk.CTkToplevel):
         self.lowstock_entry.pack(fill="x", pady=(0,5), padx=30, expand =False)
 
 
-        #TODO display date and time created here Tenzin
-        self.date_label = ctk.CTkLabel(self, text = f"Date Created: ",
+        self.created_timestamp = current_timestamp()
+        self.date_label = ctk.CTkLabel(self, text = f"Date Created: {self.created_timestamp}",
                                         font=("Segoe UI", 12, "bold"))
         self.date_label.pack(anchor = "w", expand=True, padx=30, pady=(5,0))
         
@@ -253,8 +310,14 @@ class AddItemModal(ctk.CTkToplevel):
                 price = float(price_str) if price_str else 0.0
             except ValueError:
                 price = 0.0
-            #TODO replace with date function tenzin
-            self.parent_panel.append_new_item(name, quantity, price, "2026-11-25") 
+            low_stock = parse_low_stock(self.lowstock_entry.get())
+            self.parent_panel.append_new_item(
+                name,
+                quantity,
+                price,
+                date_created=self.created_timestamp,
+                low_stock=low_stock,
+            )
             self.destroy()
 
 class EditItemModal(ctk.CTkToplevel):
@@ -308,8 +371,21 @@ class EditItemModal(ctk.CTkToplevel):
         self.lowstock_entry.insert(0, "0")
         self.lowstock_entry.pack(fill="x", pady=(0,5), padx=30, expand =False)
 
-        #TODO add date modified display here tenzin
-        self.mod_date_label = ctk.CTkLabel(self.mainframe, text= f"Date Modified:",
+        self.lowstock_entry.delete(0, "end")
+        self.lowstock_entry.insert(0, str(parse_low_stock(item_dict.get("low_stock", 0))))
+
+        last_modified = (
+            item_dict.get("date_modified")
+            or item_dict.get("date_added")
+            or "N/A"
+        )
+        self.mod_date_label = ctk.CTkLabel(
+            self.mainframe,
+            text=f"Date Modified: {last_modified}",
+            font=("Segoe UI", 12, "bold"),
+        )
+        self.mod_date_label.pack(anchor="w", expand=True, padx=30, pady=(5, 0))
+        self.mod_date_label = ctk.CTkLabel(self.mainframe, text= f"Date Modified: {last_modified}",
                                            font=("Segoe UI", 12, "bold"))
         self.mod_date_label.pack(anchor="w", expand=True, padx=30, pady=(5,0))
 
@@ -348,7 +424,8 @@ class EditItemModal(ctk.CTkToplevel):
             except ValueError:
                 price = 0.0
 
-            self.parent_panel.update_item_details(self.item_index, name, quantity, price)
+            low_stock = parse_low_stock(self.lowstock_entry.get())
+            self.parent_panel.update_item_details(self.item_index, name, quantity, price, low_stock=low_stock)
             self.destroy()
 
     def delete_data(self):
