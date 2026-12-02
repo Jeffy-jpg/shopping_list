@@ -126,11 +126,11 @@ def update_item(item_id, new_name, old_qty, new_qty, new_price, low_stock=0):
             (new_name, new_qty, new_price, low_stock, item_id))
 
         diff = new_qty - old_qty
-        if diff != 0:
-            conn.execute("""
+        method = "Manual Adjust" if diff != 0 else "Details Updated"
+        conn.execute("""
             INSERT INTO item_history
             (item_id, item_name, category, adj_method, difference, new_figure, comment, date_updated)
-            VALUES(?,?,?,?,?,?,?,?)""", (item_id, new_name, category, "Manual Adjust",
+            VALUES(?,?,?,?,?,?,?,?)""", (item_id, new_name, category, method,
                                           diff, new_qty, "User Update", now))
 
 def delete_item(item_id):
