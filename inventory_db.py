@@ -78,6 +78,14 @@ def get_items_by_category(category):
         ).fetchall()
     return[dict(row) for row in rows]
 
+def get_item_by_id(item_id):
+    with sqlite3.connect(DB_FILE) as conn:
+        conn.row_factory = sqlite3.Row
+        row = conn.execute(
+            "SELECT * FROM inventory WHERE id = ?", (item_id,)
+        ).fetchone()
+    return dict(row) if row else None
+
 def add_item(category, name, quantity, price, low_stock=0, date_created = None):
     now = date_created or datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     with sqlite3.connect(DB_FILE) as conn:
@@ -95,6 +103,7 @@ def add_item(category, name, quantity, price, low_stock=0, date_created = None):
             comment, date_updated)
             VALUES(?,?,?,?,?,?,?,?)""",
             (new_id, name, category, "Initial Stock", quantity, quantity, "Item added to inventory", now))
+    return new_id
 
 def update_item(item_id, new_name, old_qty, new_qty, new_price, low_stock=0):
     now = now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
