@@ -78,8 +78,8 @@ def get_items_by_category(category):
         ).fetchall()
     return[dict(row) for row in rows]
 
-def add_item(category, name, quantity, price, low_stock=0):
-    now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+def add_item(category, name, quantity, price, low_stock=0, date_created = None):
+    now = date_created or datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     with sqlite3.connect(DB_FILE) as conn:
         cur = conn.cursor()
         cur.execute("INSERT OR IGNORE INTO categories (name) VALUES (?)", (category,))
