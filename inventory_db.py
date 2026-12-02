@@ -86,6 +86,14 @@ def get_item_by_id(item_id):
         ).fetchone()
     return dict(row) if row else None
 
+def get_last_modified(item_id):
+    with sqlite3.connect(DB_FILE) as conn:
+        row = conn.execute(
+            "SELECT MAX(date_updated) FROM item_history WHERE item_id = ?", 
+            (item_id,)
+        ).fetchone()
+    return row [0] if row and row[0] else None
+
 def add_item(category, name, quantity, price, low_stock=0, date_created = None):
     now = date_created or datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     with sqlite3.connect(DB_FILE) as conn:
