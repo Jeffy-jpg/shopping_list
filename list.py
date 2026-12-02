@@ -1,7 +1,7 @@
 import customtkinter as ctk
+from tkinter import Listbox
 import inventory_db
 from tkinter import messagebox
-from datetime import datetime
 
 
 
@@ -310,9 +310,28 @@ class export_list_modal(ctk.CTkToplevel):
         self.attributes("-topmost", True)
         self.grab_set()
 
-        self.mainframe = ctk.CTkFrame(self)
-        self.mainframe.pack(fill="both", expand = True)
-        #TODO salomo you can put you stuff there
+        #FRAME CREATION
+        self.mainframe = ctk.CTkFrame(self, fg_color="transparent")
+        self.mainframe.pack(fill="both", expand = True, padx = 10, pady = 10)
+        self.topframe = ctk.CTkFrame(self.mainframe, fg_color="blue")
+        self.topframe.pack(side = "top", fill = "x", expand = False)
+        self.bottomframe = ctk.CTkFrame(self.mainframe, fg_color= "red")
+        self.bottomframe.pack(side = "bottom", fill = "x", expand = True)
+
+        #Inside top frame
+        #TODO salomo
+        #this is the drop down to select the categories you want from the low stock
+        options = ['test 1', 'text 2']
+        self.cat_list = Listbox(self.bottomframe, )
+    
+
+
+        #this is to add everything that is outside of the low stock count
+        self.add_btn = ctk.CTkButton(self.topframe, fg_color="#10B981", hover_color="#059669",
+                                        text="Add Item", font=("Segoe UI", 12, "bold"))
+        self.add_btn.pack(side = "right", ipadx=10, ipady=10)
+        #add the list itself below here anchored in self.bottonframe
+
         
 class edit_stock_modal(ctk.CTkToplevel):
     def __init__(self, parent_panel):
@@ -322,6 +341,17 @@ class edit_stock_modal(ctk.CTkToplevel):
         self.attributes("-topmost", True)
         self.grab_set()
 
-        self.mainframe = ctk.CTkFrame(self)
-        self.mainframe.pack(fill="both", expand = True)
-        #TODO salomo you can put stuff here too
+        #FRAME CREATION
+        self.mainframe = ctk.CTkFrame(self, fg_color="transparent")
+        self.mainframe.pack(fill="both", expand = True, padx = 10, pady = 10)
+        self.topframe = ctk.CTkFrame(self.mainframe, fg_color="red")
+        self.topframe.pack(side = "top", fill = "x", expand = False)
+        self.bottomframe = ctk.CTkFrame(self.mainframe, fg_color= "blue")
+        self.bottomframe.pack(side = "bottom", fill = "x", expand = True)
+        #TODO salomo you can put you stuff there
+
+        
+
+    
+
+        
