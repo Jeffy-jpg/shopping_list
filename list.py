@@ -287,7 +287,7 @@ class EditItemModal(ctk.CTkToplevel):
         self.lowstock_entry.insert(0, str(parse_low_stock(item_dict.get("low_stock", 0))))
 
         last_modified = (
-            item_dict.get("date_modified")
+            inventory_db.get_last_modified(item_dict["id"])
             or item_dict.get("date_added")
             or "N/A"
         )
