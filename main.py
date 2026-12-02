@@ -2,7 +2,6 @@ import customtkinter as ctk
 from sidebar import CategorySidebar
 from list import ShoppingListPanel
 from tkinter import *
-#from analytics import AnalyticsPanel
 
 ctk.set_appearance_mode("dark")
 #main window
