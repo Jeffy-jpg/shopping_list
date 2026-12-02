@@ -287,7 +287,7 @@ class EditItemModal(ctk.CTkToplevel):
         self.lowstock_entry.insert(0, str(parse_low_stock(item_dict.get("low_stock", 0))))
 
         last_modified = (
-            item_dict.get("date_modified")
+            inventory_db.get_last_modified(item_dict["id"])
             or item_dict.get("date_added")
             or "N/A"
         )
@@ -335,7 +335,20 @@ class EditItemModal(ctk.CTkToplevel):
         except ValueError:
             price = 0.0
 
-        low_stock = parse_low_stock(self.lowstock_entry.get())    
+        low_stock = parse_low_stock(self.lowstock_entry.get())
+
+        no_changes = (
+            name == self.item_dict["name"]
+            and quantity == self.item_dict["quantity"]
+            and price == self.item_dict["price"]
+            and low_stock == parse_low_stock(self.item_dict.get("low_stock", 0))
+        )    
+
+        if no_changes: 
+            self.destroy()
+            return
+
+        
         inventory_db.update_item(
             self.item_dict["id"],
             name,

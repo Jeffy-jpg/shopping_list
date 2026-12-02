@@ -86,6 +86,14 @@ def get_item_by_id(item_id):
         ).fetchone()
     return dict(row) if row else None
 
+def get_last_modified(item_id):
+    with sqlite3.connect(DB_FILE) as conn:
+        row = conn.execute(
+            "SELECT MAX(date_updated) FROM item_history WHERE item_id = ?", 
+            (item_id,)
+        ).fetchone()
+    return row [0] if row and row[0] else None
+
 def add_item(category, name, quantity, price, low_stock=0, date_created = None):
     now = date_created or datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     with sqlite3.connect(DB_FILE) as conn:
@@ -118,11 +126,11 @@ def update_item(item_id, new_name, old_qty, new_qty, new_price, low_stock=0):
             (new_name, new_qty, new_price, low_stock, item_id))
 
         diff = new_qty - old_qty
-        if diff != 0:
-            conn.execute("""
+        method = "Manual Adjust" if diff != 0 else "Details Updated"
+        conn.execute("""
             INSERT INTO item_history
             (item_id, item_name, category, adj_method, difference, new_figure, comment, date_updated)
-            VALUES(?,?,?,?,?,?,?,?)""", (item_id, new_name, category, "Manual Adjust",
+            VALUES(?,?,?,?,?,?,?,?)""", (item_id, new_name, category, method,
                                           diff, new_qty, "User Update", now))
 
 def delete_item(item_id):
