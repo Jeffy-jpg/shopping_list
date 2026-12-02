@@ -1,5 +1,6 @@
 import customtkinter as ctk
 import inventory_db
+from tkinter import Listbox
 from tkinter import messagebox
 from datetime import datetime
 
@@ -215,12 +216,9 @@ class AddItemModal(ctk.CTkToplevel):
         except ValueError:
             price = 0.0
 
-        try:
-            low_stock = int(self.lowstock_entry.get().strip() or 0)
-        except ValueError:
-            low_stock = 0
+        low_stock = parse_low_stock(self.lowstock_entry.get())
 
-        inventory_db.add_item(
+        new_id = inventory_db.add_item(
             self.parent_panel.current_category,
             name,
             quantity,
@@ -228,6 +226,9 @@ class AddItemModal(ctk.CTkToplevel):
             date_created=self.created_timestamp,
             low_stock=low_stock,
         )
+        new_item = inventory_db.get_item_by_id(new_id)
+        if new_item:
+            notify_stock_changes(None, new_item)
                 
         self.parent_panel.refresh_list(self.parent_panel.current_category)
         self.destroy()
@@ -240,7 +241,6 @@ class EditItemModal(ctk.CTkToplevel):
 
 
         self.title("Edit Item Details")
-        #self.geometry("300x290")
         self.resizable(False, False)
 
         self.attributes("-topmost", True)
@@ -296,9 +296,7 @@ class EditItemModal(ctk.CTkToplevel):
             text=f"Date Modified: {last_modified}",
             font=("Segoe UI", 12, "bold"),
         )
-        self.mod_date_label.pack(anchor="w", expand=True, padx=30, pady=(5, 0))
-        self.mod_date_label = ctk.CTkLabel(self.mainframe, text= f"Date Modified: {last_modified}",
-                                           font=("Segoe UI", 12, "bold"))
+
         self.mod_date_label.pack(anchor="w", expand=True, padx=30, pady=(5,0))
 
         btn_frame = ctk.CTkFrame(self.mainframe, fg_color="transparent")
@@ -324,6 +322,9 @@ class EditItemModal(ctk.CTkToplevel):
         name = self.name_entry.get().strip()
         if not name:
             return
+        
+        prev_status = get_stock_status(self.item_dict)
+
         try:
             quantity = int(self.qty_entry.get().strip() or 1)
         except ValueError:
@@ -343,6 +344,10 @@ class EditItemModal(ctk.CTkToplevel):
             price,
             low_stock
         )
+        updated_item = inventory_db.get_item_by_id(self.item_dict["id"])
+        if updated_item:
+            notify_stock_changes(prev_status, updated_item)
+            
         self.parent_panel.refresh_list(self.parent_panel.current_category)
         self.destroy()
 
@@ -352,7 +357,7 @@ class EditItemModal(ctk.CTkToplevel):
         if confirm: 
             inventory_db.delete_item(self.item_dict["id"])
             self.parent_panel.refresh_list(self.parent_panel.current_category)
-            self.destroy
+            self.destroy()
 
 class export_list_modal(ctk.CTkToplevel):
     def __init__(self, parent_panel):
@@ -362,9 +367,28 @@ class export_list_modal(ctk.CTkToplevel):
         self.attributes("-topmost", True)
         self.grab_set()
 
-        self.mainframe = ctk.CTkFrame(self)
-        self.mainframe.pack(fill="both", expand = True)
-        #TODO salomo you can put you stuff there
+        #FRAME CREATION
+        self.mainframe = ctk.CTkFrame(self, fg_color="transparent")
+        self.mainframe.pack(fill="both", expand = True, padx = 10, pady = 10)
+        self.topframe = ctk.CTkFrame(self.mainframe, fg_color="blue")
+        self.topframe.pack(side = "top", fill = "x", expand = False)
+        self.bottomframe = ctk.CTkFrame(self.mainframe, fg_color= "red")
+        self.bottomframe.pack(side = "bottom", fill = "x", expand = True)
+
+        #Inside top frame
+        #TODO salomo
+        #this is the drop down to select the categories you want from the low stock
+        options = ['test 1', 'text 2']
+        self.cat_list = Listbox(self.bottomframe, )
+    
+
+
+        #this is to add everything that is outside of the low stock count
+        self.add_btn = ctk.CTkButton(self.topframe, fg_color="#10B981", hover_color="#059669",
+                                        text="Add Item", font=("Segoe UI", 12, "bold"))
+        self.add_btn.pack(side = "right", ipadx=10, ipady=10)
+        #add the list itself below here anchored in self.bottonframe
+
         
 class edit_stock_modal(ctk.CTkToplevel):
     def __init__(self, parent_panel):
@@ -374,6 +398,17 @@ class edit_stock_modal(ctk.CTkToplevel):
         self.attributes("-topmost", True)
         self.grab_set()
 
-        self.mainframe = ctk.CTkFrame(self)
-        self.mainframe.pack(fill="both", expand = True)
-        #TODO salomo you can put stuff here too
+        #FRAME CREATION
+        self.mainframe = ctk.CTkFrame(self, fg_color="transparent")
+        self.mainframe.pack(fill="both", expand = True, padx = 10, pady = 10)
+        self.topframe = ctk.CTkFrame(self.mainframe, fg_color="red")
+        self.topframe.pack(side = "top", fill = "x", expand = False)
+        self.bottomframe = ctk.CTkFrame(self.mainframe, fg_color= "blue")
+        self.bottomframe.pack(side = "bottom", fill = "x", expand = True)
+        #TODO salomo you can put you stuff there
+
+        
+
+    
+
+        
