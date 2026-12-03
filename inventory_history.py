@@ -32,8 +32,8 @@ def book_check() -> list[dict]:
             """
         ).fetchall()
 
-        print([tuple(r) for r in cur.execute("PRAGMA database_list").fetchall()])
-        print([dict(r) for r in cur.execute("PRAGMA table_info(item_history)").fetchall()])
+        #print([tuple(r) for r in cur.execute("PRAGMA database_list").fetchall()])
+        #print([dict(r) for r in cur.execute("PRAGMA table_info(item_history)").fetchall()])
 
         latest_history_rows = cur.execute(
             """
@@ -56,7 +56,7 @@ def book_check() -> list[dict]:
         key = str(row['name']).strip()
         if key in inven_by_name:
             ex_category = inven_by_name[key].get('category' or '').strip().lower()
-            cur_category = row['category' or ''].strip().lower()
+            cur_category = (row.get('category') or '').strip().lower()
             if ex_category != cur_category:
                 continue
             discrepancies.append(
@@ -168,5 +168,3 @@ def record_history(
 
 # TO DO
 #def displ_stock(): (fetch and display history)
-disc = book_check()
-print(disc)
