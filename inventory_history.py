@@ -35,6 +35,7 @@ def book_check() -> list[dict]:
         #print([tuple(r) for r in cur.execute("PRAGMA database_list").fetchall()])
         #print([dict(r) for r in cur.execute("PRAGMA table_info(item_history)").fetchall()])
 
+        #fetch exclusively latest history entry for each unique item
         latest_history_rows = cur.execute(
             """
             SELECT h.*
@@ -49,6 +50,7 @@ def book_check() -> list[dict]:
             """
         ).fetchall()
 
+    #create keyed dictionary from inventory list and double check no duplicate items are present in the process
     inven_by_name: dict[str, dict] = {}
     for row in inventory_rows:
         if row['name'] is None:
@@ -57,21 +59,21 @@ def book_check() -> list[dict]:
         if key in inven_by_name:
             ex_category = inven_by_name[key].get('category' or '').strip().lower()
             cur_category = (row.get('category') or '').strip().lower()
-            if ex_category != cur_category:
+            if ex_category == cur_category:
+                discrepancies.append(
+                    {
+                        'item_key': key,
+                        'name': row['name'],
+                        'category':row['category'],
+                        'reason': 'duplicate inventory name',
+                        'inventory_qty': row['quantity'],
+                        'history_new_figure': None,
+                    }
+                )
                 continue
-            discrepancies.append(
-                {
-                    'item_key': key,
-                    'name': row['name'],
-                    'category':row['category'],
-                    'reason': 'duplicate inventory name',
-                    'inventory_qty': row['quantity'],
-                    'history_new_figure': None,
-                }
-            )
-            continue
         inven_by_name[key] = dict(row)
 
+    #create keyed dictionary for history entries
     hist_by_key: dict[str, dict] = {}
     for row in latest_history_rows:
         if row['item_name'] is None:
@@ -79,6 +81,7 @@ def book_check() -> list[dict]:
         key = str(row['item_name']).strip()
         hist_by_key[key] = dict(row)
 
+    #ensure all items from inventory table have an existing entry in history table
     for item_key, inv in inven_by_name.items():
         hist = hist_by_key.get(item_key)
         if hist is None:
@@ -93,7 +96,8 @@ def book_check() -> list[dict]:
                 }
             )
             continue
-
+        
+        #ensure stock in inventory table matches final stock figure in last history entry for each item
         if inv['quantity'] != hist['new_figure']:
             discrepancies.append(
                 {
@@ -106,12 +110,13 @@ def book_check() -> list[dict]:
                 }
             )
 
+    #ensure all items in history table exist in inventory table
     for item_key, hist in hist_by_key.items():
         if item_key not in inven_by_name:
             discrepancies.append(
                 {
                     'item_key': item_key,
-                    'name': hist['name'],
+                    'name': hist['item_name'],
                     'category': hist['category'],
                     'reason': 'missing from inventory table',
                     'inventory_qty': None,
@@ -121,50 +126,25 @@ def book_check() -> list[dict]:
 
     return discrepancies
 
-#insert history entry each time stock is created or quantity changed
-def record_history(
-        conn: sqlite3.Connection,
-        item_id: int,
-        delta: int,
-        result_quantity: int,
-        action_type: StockAction | str,
-        description: str = '',
-        timestamp: str | None = None
-) -> int:
-    """Append a single stock change transaction to the history table
-    
-    Expects 'conn' to be an active connection managed by calling stock adjustment function to ensure stock update
-    and history entry happen simultaneously"""
+def load_hist_and_cat() -> tuple[list[dict], list[str]]:
+    with sqlite3.connect(DB_PATH) as conn:
+        conn.row_factory = sqlite3.Row
+        cur = conn.cursor()
 
-    if delta == 0 and StockAction(action_type) != StockAction.CREATE:
-        raise ValueError("if action_type is not CREATE delta cannot be 0")
+        cat_rows = cur.execute("SELECT name FROM categories ORDER BY name").fetchall()
+        history_rows = cur.execute(
+            """
+            SELECT id, item_id, item_name, category, adj_method, difference, new_figure, comment, date_updated
+            FROM item_history
+            ORDER BY id DESC
+            """
+        ).fetchall()
 
-    if result_quantity < 0:
-        raise ValueError("result_quantity cannot be negative")
+    categories = [str(r["name"]).strip() for r in cat_rows if r["name"]]
+    unique_categories = ["All", *dict.fromkeys(categories)]
+    rows = [dict(r) for r in history_rows]
+    return rows, unique_categories
 
-    norm_action = StockAction(action_type).value
-    entry_timestamp = timestamp or datetime.now(timezone.utc).isoformat()
 
-    cursor = conn.execute(
-        """
-        INSERT INTO history(
-            item_id,
-            action_type,
-            delta,
-            result_quantity,
-            description,
-            timestamp
-        )
-        VALUES (?, ?, ?, ?, ?, ?)
-        """,
-        (item_id,
-         norm_action,
-         delta,
-         result_quantity,
-         description.strip(),
-         entry_timestamp)
-    )
-    return cursor.lastrowid
-
-# TO DO
-#def displ_stock(): (fetch and display history)
+#desc=book_check()
+#print(desc)

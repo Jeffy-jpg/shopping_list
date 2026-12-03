@@ -1,6 +1,232 @@
 import customtkinter as ctk
+from datetime import datetime
+from inventory_history import load_hist_and_cat
 
 class HistoryPanel(ctk.CTkFrame):
-    def __init__(self, master):
-        super().__init__(master, width=250, corner_radius=10, fg_color= "dark red")
- 
+    COLUMNS = [
+        ('Item', 3, 130),
+        ('Category', 2, 100),
+        ('Method', 1, 80),
+        ('Change', 1, 80),
+        ('Stock After', 1, 95),
+        ('Updated', 2, 125),
+    ]
+
+    def __init__(self, master, on_data_changed=None):
+        #super().__init__(master, width=250, corner_radius=10, fg_color= "dark red")
+        super().__init__(master, corner_radius=8)
+        self.on_data_changed = on_data_changed
+        self.rows: list[dict] =[]
+
+        self.grid_rowconfigure(3, weight=1)
+        self.grid_columnconfigure(0, weight=1)
+
+        controls = ctk.CTkFrame(self, fg_color='transparent')
+        controls.grid(row=0, column=0, sticky='ew', padx=8, pady=(8, 4))
+
+        ctk.CTkLabel(controls, text='Category').pack(side='left', padx=(0,6))
+        self.category_var = ctk.StringVar(value='All')
+        self.category_menu = ctk.CTkOptionMenu(
+            controls,
+            values = ['All'],
+            variable = self.category_var,
+            command = lambda choice:self.render_rows(),
+            width=140,
+        )
+        self.category_menu.pack(side='left', padx=(0,10))
+
+        ctk.CTkLabel(controls, text='Sort by:').pack(side='left', padx=(0,6))
+        self.sort_var = ctk.StringVar(value='Newest')
+        self.sort_menu = ctk.CTkOptionMenu(
+            controls,
+            values = ['Newest', 'Oldest', 'Item(A-Z)', 'Largest Change'],
+            variable = self.sort_var,
+            command = lambda choice: self.render_rows(),
+            width=145
+        )
+        self.sort_menu.pack(side='left')
+
+        filter_controls = ctk.CTkFrame(self, fg_color='transparent')
+        filter_controls.grid(row=1, column = 0, sticky='ew', padx=8, pady=(0,6))
+
+        ctk.CTkLabel(filter_controls, text='Search Item').pack(side='left', padx=(0,6))
+        self.search_entry = ctk.CTkEntry(
+            filter_controls,
+            placeholder_text='Type item name...',
+            width=170,
+        )
+        self.search_entry.pack(side='left',padx=(0,10))
+        self.search_entry.bind('<KeyRelease>', lambda e: self.render_rows())
+
+        ctk.CTkLabel(filter_controls, text='From:').pack(side='left', padx=(0,4))
+        self.start_date_entry = ctk.CTkEntry(
+            filter_controls,
+            placeholder_text='YYYY-MM-DD',
+            width=105,
+        )
+        self.start_date_entry.pack(side='left', padx=(0,10))
+        self.start_date_entry.bind('<KeyRelease>', lambda e: self.render_rows())
+
+        ctk.CTkLabel(filter_controls, text='To:').pack(side='left', padx=(0,4))
+        self.end_date_entry = ctk.CTkEntry(
+            filter_controls,
+            placeholder_text='YYYY-MM-DD',
+            width=105
+        )
+        self.end_date_entry.pack(side='left', padx=(0,10))
+        self.end_date_entry.bind('<KeyRelease>', lambda e: self.render_rows())
+
+        ctk.CTkButton(
+            filter_controls,
+            text='Clear',
+            width=65,
+            command=self.clear_filters,
+        ).pack(side='left')
+
+        header= ctk.CTkFrame(self, corner_radius=0, fg_color=('gray85', 'gray20'))
+        header.grid(row=2, column= 0, sticky='ew', padx=8, pady=(2,0))
+        self.apply_column_weights(header)
+
+        for col_idx, (title, weight, minsize) in enumerate(self.COLUMNS):
+            cell = ctk.CTkFrame(
+                header,
+                corner_radius=0,
+                border_width=1,
+                border_color=('Gray70', 'gray30'),
+                fg_color='transparent',
+            )
+            cell.grid(row=0, column=col_idx, sticky='nsew')
+            ctk.CTkLabel(
+                cell, 
+                text=title,
+                font=('Segue UI', 13, 'bold'),
+                anchor='w',
+            ).pack(fill='x', padx=8, pady=6)
+
+            self.body = ctk.CTkScrollableFrame(self, corner_radius=0)
+            self.body.grid(row=3, column=0, sticky='nsew', padx=8, pady=(0,8))
+            self.apply_column_weights(self.body)
+
+            rows, categories = load_hist_and_cat()
+            self.set_hist_data(rows, categories)
+
+    def apply_column_weights(self, container: ctk.CTkFrame | ctk.CTkScrollableFrame):
+        for col_idx, (title, weight, minsize) in enumerate(self.COLUMNS):
+            container.grid_columnconfigure(col_idx, weight=weight, minsize=minsize)
+
+    def clear_filters(self):
+        self.category_var.set('All')
+        self.sort_var.set('Newest')
+        self.search_entry.delete(0, 'end')
+        self.start_date_entry.delete(0, 'end')
+        self.end_date_entry.delete(0, 'end')
+        self.render_rows()
+
+    def set_hist_data(self, rows: list[dict], categories: list[str] | None = None):
+        self.rows = list(rows)
+
+        if categories is not None:
+            values = categories if categories and categories[0] == 'All' else['All', *dict.fromkeys(categories)]
+        else:
+            derived = sorted({(r.get('category') or '').strip() for r in self.rows if r.gt('category')})
+            values = ['All', *derived]
+
+        self.category_menu.configure(values=values)
+        if self.category_var.get() not in values:
+            self.category_var.set('All')
+
+        self.render_rows()
+
+    @staticmethod
+    def extract_date(raw_value: str | None) -> str | None:
+        if not raw_value:
+            return None
+        text = str(raw_value).strip
+        date_pt = text[:10]
+        try:
+            datetime.strptime(date_pt, '%Y-%m-%d')
+            return date_pt
+        except ValueError:
+            return None
+
+    def filtered_sorted_rows(self) -> list[dict]:
+        selected_cat = self.category_var.get().strip().lower()
+        query = self.search_entry.get().strip().lower()
+        start_str = self.start_date_entry.get().strip()
+        end_str = self.end_date_entry.get().strip()
+
+        start_date = self.extract_date(start_str) if start_str else None
+        end_date = self.extract_date(end_str) if end_str else None
+
+        filtered: list[dict] = []
+        for row in self.rows:
+            row_cat = str(row.get('category') or '').strip().lower()
+            if selected_cat != 'all' and row_cat != selected_cat:
+                continue
+
+            row_name = str(row.get('item_name') or '').lower()
+            if query and query not in row_name:
+                continue
+
+            if start_date or end_date:
+                row_date = self.extract_date(row.get('date_updated'))
+                if row_date is None:
+                    continue
+                if start_date and row_date < start_date:
+                    continue
+                if end_date and row_date > end_date:
+                    continue
+
+            filtered.append(row)
+
+        sort_mode = self.sort_var.get()
+        if sort_mode == 'Item(A-Z)':
+            filtered.sort(key=lambda row: str(row.get('item_name') or '').lower())
+        elif sort_mode == 'Largest Change':
+            filtered.sort(key=lambda row: abs(row.get('difference') or 0), reverse=True)
+        elif sort_mode == 'Oldest':
+            filtered.sort(key=lambda row: row.get('id', 0))
+        else:
+            filtered.sort(key=lambda row: row.get('id', 0), reverse=True)
+
+        return filtered
+
+    def render_rows(self):
+        for widg in self.body.winfo_children():
+            widg.destroy()
+
+        rows = self.filtered_sorted_rows()
+        if not rows:
+            ctk.CTkLabel(self.body, text='No matching history records found').grid(row=0,column=0,columspan=len(self.COLUMNS),pady=20)
+            return
+
+        for row_idx, item in enumerate(rows):
+            diff = item.get('difference')
+            diff_text = f'{diff:+d}' if isinstance(diff, int) else '-'
+            after_val = item.get('new_figure')
+            after_text = str(after_val) if after_val is not None else '-'
+
+            values = [
+                str(item.get('item_name') or ''),
+                str(item.get('category') or ''),
+                str(item.get('adj_method') or ''),
+                diff_text,
+                after_text,
+                str(item.get('date_updated') or '')
+            ]
+
+            row_bg = ('gray5','gray17') if row_idx % 2 == 0 else ('grey90', 'grey22')
+            for col_idx, text in enumerate(values):
+                cell = ctk.CTkFrame(
+                    self.body,
+                    corner_radius=0,
+                    border_width=1,
+                    border_color=('gray75', 'gray30'),
+                    fg_color=row_bg,
+                )
+                cell.grid(row=row_idx, column = col_idx, sticky='nsew')
+                ctk.CTkLabel(cell, text=text, anchor='w').pack(fill='x', padx=8, pady=5)
+
+    def refresh_hist(self):
+        rows, categories = load_hist_and_cat()
+        self.set_hist_data(rows, categories)

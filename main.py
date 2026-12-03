@@ -3,6 +3,7 @@ from sidebar import CategorySidebar
 from list import ShoppingListPanel
 from tkinter import *
 from history import HistoryPanel
+from inventory_history import book_check
 
 ctk.set_appearance_mode("dark")
 #main window
@@ -47,11 +48,15 @@ class App(ctk.CTk):
 
         self.history_frame = HistoryPanel(self)
 
+        self.discrepancies: list[dict] = []
+        self.after(100, self.load_discrepancies)
+
     def toggle_history_panel(self):
         if not self.showing_history:
             self.sidebar_frame.grid_remove()
             self.list_frame.grid_remove()
 
+            self.history_frame.refresh_hist()
             self.nav_bar.grid(row= 0, column =2, columnspan=4,  sticky ="nsew", padx=20, pady =(20, 0))
             self.history_frame.grid(row= 1, column =0, columnspan=4,  sticky ="nsew", padx=20, pady =(20))
 
@@ -71,6 +76,9 @@ class App(ctk.CTk):
 
     def change_category(self, category_name):
         self.list_frame.refresh_list(category_name)
+
+    def load_discrepancies(self):
+        self.discrepancies = book_check()
 
 
 app = App()

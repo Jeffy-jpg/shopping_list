@@ -1,7 +1,9 @@
 import sqlite3
 from datetime import datetime
+from pathlib import Path
 
-DB_FILE = "inventory.db"
+BASE_DIR = Path(__file__).resolve().parent
+DB_FILE = BASE_DIR / "inventory.db"
 
 def init_db():
     with sqlite3.connect(DB_FILE) as conn:
