@@ -10,6 +10,7 @@ class HistoryPanel(ctk.CTkFrame):
         ('Change', 1, 80),
         ('Stock After', 1, 95),
         ('Updated', 2, 125),
+        ('Comments', 2, 150)
     ]
 
     def __init__(self, master, on_data_changed=None):
@@ -21,6 +22,7 @@ class HistoryPanel(ctk.CTkFrame):
         self.grid_rowconfigure(3, weight=1)
         self.grid_columnconfigure(0, weight=1)
 
+        #category filter menu and sort menu
         controls = ctk.CTkFrame(self, fg_color='transparent')
         controls.grid(row=0, column=0, sticky='ew', padx=8, pady=(8, 4))
 
@@ -46,6 +48,7 @@ class HistoryPanel(ctk.CTkFrame):
         )
         self.sort_menu.pack(side='left')
 
+        #filter control bar
         filter_controls = ctk.CTkFrame(self, fg_color='transparent')
         filter_controls.grid(row=1, column = 0, sticky='ew', padx=8, pady=(0,6))
 
@@ -83,8 +86,9 @@ class HistoryPanel(ctk.CTkFrame):
             command=self.clear_filters,
         ).pack(side='left')
 
+        #table headers
         header= ctk.CTkFrame(self, corner_radius=0, fg_color=('gray85', 'gray20'))
-        header.grid(row=2, column= 0, sticky='ew', padx=8, pady=(2,0))
+        header.grid(row=2, column= 0, sticky='ew', padx=(8,25), pady=(2,0))
         self.apply_column_weights(header)
 
         for col_idx, (title, weight, minsize) in enumerate(self.COLUMNS):
@@ -99,20 +103,23 @@ class HistoryPanel(ctk.CTkFrame):
             ctk.CTkLabel(
                 cell, 
                 text=title,
-                font=('Segue UI', 13, 'bold'),
+                font=('Segoe UI', 13, 'bold'),
                 anchor='w',
             ).pack(fill='x', padx=8, pady=6)
 
-            self.body = ctk.CTkScrollableFrame(self, corner_radius=0)
-            self.body.grid(row=3, column=0, sticky='nsew', padx=8, pady=(0,8))
-            self.apply_column_weights(self.body)
+        #table body frame
+        self.body = ctk.CTkScrollableFrame(self, corner_radius=0)
+        self.body.grid(row=3, column=0, sticky='nsew', padx=8, pady=(0,8))
 
-            rows, categories = load_hist_and_cat()
-            self.set_hist_data(rows, categories)
+        self.apply_column_weights(header)
+        self.apply_column_weights(self.body)
+
+        rows, categories = load_hist_and_cat()
+        self.set_hist_data(rows, categories)
 
     def apply_column_weights(self, container: ctk.CTkFrame | ctk.CTkScrollableFrame):
         for col_idx, (title, weight, minsize) in enumerate(self.COLUMNS):
-            container.grid_columnconfigure(col_idx, weight=weight, minsize=minsize)
+            container.grid_columnconfigure(col_idx, weight=weight, minsize=minsize, uniform='hist_cols')
 
     def clear_filters(self):
         self.category_var.set('All')
@@ -122,6 +129,7 @@ class HistoryPanel(ctk.CTkFrame):
         self.end_date_entry.delete(0, 'end')
         self.render_rows()
 
+    #accept lists imported from database assign values to category sort/menu button and trigger generation of history entry rows
     def set_hist_data(self, rows: list[dict], categories: list[str] | None = None):
         self.rows = list(rows)
 
@@ -137,6 +145,7 @@ class HistoryPanel(ctk.CTkFrame):
 
         self.render_rows()
 
+    #helper function to make filtering according to date simpler
     @staticmethod
     def extract_date(raw_value: str | None) -> str | None:
         if not raw_value:
@@ -149,6 +158,7 @@ class HistoryPanel(ctk.CTkFrame):
         except ValueError:
             return None
 
+    #filter then sort history entries according to selections
     def filtered_sorted_rows(self) -> list[dict]:
         selected_cat = self.category_var.get().strip().lower()
         query = self.search_entry.get().strip().lower()
@@ -191,6 +201,7 @@ class HistoryPanel(ctk.CTkFrame):
 
         return filtered
 
+    #generate each row in history table
     def render_rows(self):
         for widg in self.body.winfo_children():
             widg.destroy()
@@ -205,6 +216,7 @@ class HistoryPanel(ctk.CTkFrame):
             diff_text = f'{diff:+d}' if isinstance(diff, int) else '-'
             after_val = item.get('new_figure')
             after_text = str(after_val) if after_val is not None else '-'
+            comment_text = str(item.get('comment') or '').strip() or '-'
 
             values = [
                 str(item.get('item_name') or ''),
@@ -212,7 +224,8 @@ class HistoryPanel(ctk.CTkFrame):
                 str(item.get('adj_method') or ''),
                 diff_text,
                 after_text,
-                str(item.get('date_updated') or '')
+                str(item.get('date_updated') or ''),
+                comment_text,
             ]
 
             row_bg = ('gray5','gray17') if row_idx % 2 == 0 else ('grey90', 'grey22')
@@ -227,6 +240,7 @@ class HistoryPanel(ctk.CTkFrame):
                 cell.grid(row=row_idx, column = col_idx, sticky='nsew')
                 ctk.CTkLabel(cell, text=text, anchor='w').pack(fill='x', padx=8, pady=5)
 
+    #fetch up to date history info
     def refresh_hist(self):
         rows, categories = load_hist_and_cat()
         self.set_hist_data(rows, categories)
