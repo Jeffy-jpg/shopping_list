@@ -1,8 +1,13 @@
 from datetime import datetime, timezone
 from enum import Enum
 import sqlite3
+from pathlib import Path
+import sqlite3
 
-DB_FILE = "inventory.db"
+BASE_DIR = Path(__file__).resolve().parent
+DB_PATH = BASE_DIR / "inventory.db"
+
+conn = sqlite3.connect(DB_PATH)
 
 class StockAction(str, Enum):
     CREATE = 'CREATE'
@@ -12,30 +17,34 @@ class StockAction(str, Enum):
     RECONCILIATION = 'RECONCILIATION'
 
 # crosscheck inventory quantities against latest history quantity per item for discrepancies
-def book_check(DB_FILE: str) -> list[dict]:
+def book_check() -> list[dict]:
 
     discrepancies = []
 
-    with sqlite3.connect(DB_FILE) as conn:
+    with sqlite3.connect(DB_PATH) as conn:
         conn.row_factory = sqlite3.Row
         cur = conn.cursor()
 
         inventory_rows = cur.execute(
             """
-            SSELECT id, name, quantity
+            SELECT id, name, category, quantity
             FROM inventory
             """
         ).fetchall()
 
+        print([tuple(r) for r in cur.execute("PRAGMA database_list").fetchall()])
+        print([dict(r) for r in cur.execute("PRAGMA table_info(item_history)").fetchall()])
+
         latest_history_rows = cur.execute(
             """
             SELECT h.*
+            from item_history h
             INNER JOIN(
-                SELECT item_id, MAX(id) AS max_id
+                SELECT item_name, MAX(id) AS max_id
                 FROM item_history
-                GROUP BY item_id
-            ) lastest
-                ON h.item_id = lates.item_id
+                GROUP BY item_name
+            ) latest
+                ON h.item_name = latest.item_name
                 AND h.id = latest.max_id
             """
         ).fetchall()
@@ -46,10 +55,15 @@ def book_check(DB_FILE: str) -> list[dict]:
             continue
         key = str(row['name']).strip()
         if key in inven_by_name:
+            ex_category = inven_by_name[key].get('category' or '').strip().lower()
+            cur_category = row['category' or ''].strip().lower()
+            if ex_category != cur_category:
+                continue
             discrepancies.append(
                 {
                     'item_key': key,
                     'name': row['name'],
+                    'category':row['category'],
                     'reason': 'duplicate inventory name',
                     'inventory_qty': row['quantity'],
                     'history_new_figure': None,
@@ -60,9 +74,9 @@ def book_check(DB_FILE: str) -> list[dict]:
 
     hist_by_key: dict[str, dict] = {}
     for row in latest_history_rows:
-        if row['item_id'] is None:
+        if row['item_name'] is None:
             continue
-        key = str(row['item_id']).strip()
+        key = str(row['item_name']).strip()
         hist_by_key[key] = dict(row)
 
     for item_key, inv in inven_by_name.items():
@@ -72,6 +86,7 @@ def book_check(DB_FILE: str) -> list[dict]:
                 {
                     'item_key': item_key,
                     'name': inv['name'],
+                    'category': inv['category'],
                     'reason': 'missing from history table',
                     'inventory_qty': inv['quantity'],
                     'history_new_figure': None,
@@ -84,6 +99,7 @@ def book_check(DB_FILE: str) -> list[dict]:
                 {
                     'item_key': item_key,
                     'name': inv['name'],
+                    'category': inv['category'],
                     'reason': 'quantity mismatch',
                     'inventory_qty': inv['quantity'],
                     'history_new_figure': hist['new_figure'],
@@ -95,7 +111,8 @@ def book_check(DB_FILE: str) -> list[dict]:
             discrepancies.append(
                 {
                     'item_key': item_key,
-                    'name': inv['name'],
+                    'name': hist['name'],
+                    'category': hist['category'],
                     'reason': 'missing from inventory table',
                     'inventory_qty': None,
                     'history_new_figure': hist['new_figure']
@@ -151,3 +168,5 @@ def record_history(
 
 # TO DO
 #def displ_stock(): (fetch and display history)
+disc = book_check()
+print(disc)
