@@ -9,13 +9,6 @@ DB_PATH = BASE_DIR / "inventory.db"
 
 conn = sqlite3.connect(DB_PATH)
 
-class StockAction(str, Enum):
-    CREATE = 'CREATE'
-    RESTOCK = 'RESTOCK'
-    SALE = 'SALE'
-    ADJUSTMENT = 'ADJUSTMENT'
-    RECONCILIATION = 'RECONCILIATION'
-
 # crosscheck inventory quantities against latest history quantity per item for discrepancies
 def book_check() -> list[dict]:
 
@@ -144,7 +137,3 @@ def load_hist_and_cat() -> tuple[list[dict], list[str]]:
     unique_categories = ["All", *dict.fromkeys(categories)]
     rows = [dict(r) for r in history_rows]
     return rows, unique_categories
-
-
-#desc=book_check()
-#print(desc)
