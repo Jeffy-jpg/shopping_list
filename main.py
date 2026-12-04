@@ -49,23 +49,17 @@ class App(ctk.CTk):
 
     def toggle_history_panel(self):
         if not self.showing_history:
-            self.sidebar_frame.grid_remove()
             self.list_frame.grid_remove()
 
-            self.nav_bar.grid(row= 0, column =2, columnspan=4,  sticky ="nsew", padx=20, pady =(20, 0))
-            self.history_frame.grid(row= 1, column =0, columnspan=4,  sticky ="nsew", padx=20, pady =(20))
-
+            self.history_frame.grid(row =1, column = 2, rowspan=2, columnspan = 2, padx=20, pady=20, sticky ="nsew")
             self.history_btn.configure(text = "Home Page")
             self.showing_history = True
         else:
             self.history_frame.grid_remove()
-
-            self.nav_bar.grid(row= 0, column =2, columnspan=2,  sticky ="nsew", padx=20, pady =(20, 0))
             self.sidebar_frame.grid()
             self.list_frame.grid()
 
             self.history_btn.configure(text = "Item History")
-
             self.showing_history = False
 
 

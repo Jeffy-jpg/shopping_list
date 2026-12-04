@@ -376,6 +376,7 @@ class export_list_modal(ctk.CTkToplevel):
     def __init__(self, parent_panel):
         super().__init__(parent_panel)
         self.parent_panel = parent_panel
+        self.geometry("500x300")
         self.title ("Export List for Shopping")
         self.attributes("-topmost", True)
         self.grab_set()
@@ -392,8 +393,8 @@ class export_list_modal(ctk.CTkToplevel):
         #TODO salomo
         #this is the drop down to select the categories you want from the low stock
         options = ['test 1', 'text 2']
-        self.cat_list = Listbox(self.bottomframe, )
-    
+        self.item_search = ctk.CTkEntry(self.topframe, fg_color="transparent")
+        self.item_search.pack(side = "left", fill = "x", expand = False, padx = 5, pady=5) 
 
 
         #this is to add everything that is outside of the low stock count
