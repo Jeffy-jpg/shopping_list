@@ -36,6 +36,17 @@ class App(ctk.CTk):
         self.noti_btn = ctk.CTkButton(self.nav_bar, text = "Notifications 🕭",
                                        font=("arial", 15, "bold"), corner_radius= 8)
         self.noti_btn.pack(side="right", pady = 10, padx = 10, ipadx = 10, ipady =5)
+
+        self.import_btn = ctk.CTkButton(self.nav_bar, text = "Edit Low Stock",
+                                       font=("arial", 15, "bold"), corner_radius= 8,
+                                         command=self.toggle_history_panel)
+        self.import_btn.pack(side="right", pady = 10, padx = 10, ipadx = 10, ipady =5)        
+
+        self.export_btn = ctk.CTkButton(self.nav_bar, text = "Export List",
+                                       font=("arial", 15, "bold"), corner_radius= 8,
+                                         command=self.toggle_history_panel)
+        self.export_btn.pack(side="right", pady = 10, padx = 10, ipadx = 10, ipady =5)
+
         self.history_btn = ctk.CTkButton(self.nav_bar, text = "Item History",
                                        font=("arial", 15, "bold"), corner_radius= 8,
                                          command=self.toggle_history_panel)

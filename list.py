@@ -65,20 +65,6 @@ class ShoppingListPanel (ctk.CTkFrame):
                                         font=("Segoe UI", 18, "bold"))
         self.title_label.pack(side="left", anchor="w")
 
-        #TODO add commands to the import button salomo 
-        #This passes the list from export to be adjusted based on what you bought
-        self.import_btn = ctk.CTkButton(self.header_frame, text = "Edit Low Stock", width=90,
-                                          fg_color="#10B981", hover_color="#059669",
-                                          font=("Segoe UI", 12, "bold"),
-                                            command = self.open_edit_stock)
-        self.import_btn.pack(side="right", padx=10)
-
-        #TODO add command to the export button salomo 
-        self.export_btn = ctk.CTkButton(self.header_frame, text= "Export List", width=90,
-                                          fg_color="#10B981", hover_color="#059669",
-                                          font=("Segoe UI", 12, "bold"),
-                                           command= self.open_export_popup)
-        self.export_btn.pack(side="right", padx=10)
 
         self.open_add_btn = ctk.CTkButton(self.header_frame, text= "Add Item", width=90,
                                           fg_color="#10B981", hover_color="#059669",
@@ -136,11 +122,6 @@ class ShoppingListPanel (ctk.CTkFrame):
     def open_edit_popup(self, item_dict):
         EditItemModal(self, item_dict)
 
-    def open_export_popup(self):
-        export_list_modal (self)
-
-    def open_edit_stock(self):
-        edit_stock_modal(self) 
            
 
 class AddItemModal(ctk.CTkToplevel):
@@ -371,58 +352,4 @@ class EditItemModal(ctk.CTkToplevel):
             inventory_db.delete_item(self.item_dict["id"])
             self.parent_panel.refresh_list(self.parent_panel.current_category)
             self.destroy()
-
-class export_list_modal(ctk.CTkToplevel):
-    def __init__(self, parent_panel):
-        super().__init__(parent_panel)
-        self.parent_panel = parent_panel
-        self.geometry("500x300")
-        self.title ("Export List for Shopping")
-        self.attributes("-topmost", True)
-        self.grab_set()
-
-        #FRAME CREATION
-        self.mainframe = ctk.CTkFrame(self, fg_color="transparent")
-        self.mainframe.pack(fill="both", expand = True, padx = 10, pady = 10)
-        self.topframe = ctk.CTkFrame(self.mainframe, fg_color="blue")
-        self.topframe.pack(side = "top", fill = "x", expand = False)
-        self.bottomframe = ctk.CTkFrame(self.mainframe, fg_color= "red")
-        self.bottomframe.pack(side = "bottom", fill = "x", expand = True)
-
-        #Inside top frame
-        #TODO salomo
-        #this is the drop down to select the categories you want from the low stock
-        options = ['test 1', 'text 2']
-        self.item_search = ctk.CTkEntry(self.topframe, fg_color="transparent")
-        self.item_search.pack(side = "left", fill = "x", expand = False, padx = 5, pady=5) 
-
-
-        #this is to add everything that is outside of the low stock count
-        self.add_btn = ctk.CTkButton(self.topframe, fg_color="#10B981", hover_color="#059669",
-                                        text="Add Item", font=("Segoe UI", 12, "bold"))
-        self.add_btn.pack(side = "right", ipadx=10, ipady=10)
-        #add the list itself below here anchored in self.bottonframe
-
-        
-class edit_stock_modal(ctk.CTkToplevel):
-    def __init__(self, parent_panel):
-        super().__init__(parent_panel)
-        self.parent_panel = parent_panel
-        self.title("Edit Recent Export List as Import")
-        self.attributes("-topmost", True)
-        self.grab_set()
-
-        #FRAME CREATION
-        self.mainframe = ctk.CTkFrame(self, fg_color="transparent")
-        self.mainframe.pack(fill="both", expand = True, padx = 10, pady = 10)
-        self.topframe = ctk.CTkFrame(self.mainframe, fg_color="red")
-        self.topframe.pack(side = "top", fill = "x", expand = False)
-        self.bottomframe = ctk.CTkFrame(self.mainframe, fg_color= "blue")
-        self.bottomframe.pack(side = "bottom", fill = "x", expand = True)
-        #TODO salomo you can put you stuff there
-
-        
-
-    
-
-        
+       
