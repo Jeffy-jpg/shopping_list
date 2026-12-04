@@ -20,7 +20,7 @@ class CategorySidebar(ctk.CTkFrame):
                                             corner_radius= 12)        
         self.category_title.pack(ipadx=16, ipady=6, pady=(0, 15), fill="x", padx=20)
 
-        self.buttons_container = ctk.CTkFrame(self, fg_color="transparent")
+        self.buttons_container = ctk.CTkScrollableFrame(self, fg_color="transparent")
         self.buttons_container.pack(fill="both", expand=True, padx=20)
 
         self.controls_frame = ctk.CTkFrame(self, fg_color="transparent")
@@ -71,9 +71,6 @@ class CategorySidebar(ctk.CTkFrame):
         new_cat = self.cat_entry.get().strip().capitalize()
 
         if new_cat:
-            if len(self.categories) >=5: #limit set to 5 so the pie chart doesn't break
-                messagebox.showwarning("Limit Reached!","You Cannot Add More Than 5 Categories.")
-                return
             
             if new_cat not in self.categories:
                 inventory_db.add_category(new_cat)
