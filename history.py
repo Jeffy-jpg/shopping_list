@@ -136,7 +136,7 @@ class HistoryPanel(ctk.CTkFrame):
         if categories is not None:
             values = categories if categories and categories[0] == 'All' else['All', *dict.fromkeys(categories)]
         else:
-            derived = sorted({(r.get('category') or '').strip() for r in self.rows if r.gt('category')})
+            derived = sorted({(r.get('category') or '').strip() for r in self.rows if r.get('category')})
             values = ['All', *derived]
 
         self.category_menu.configure(values=values)
@@ -150,7 +150,7 @@ class HistoryPanel(ctk.CTkFrame):
     def extract_date(raw_value: str | None) -> str | None:
         if not raw_value:
             return None
-        text = str(raw_value).strip
+        text = str(raw_value).strip()
         date_pt = text[:10]
         try:
             datetime.strptime(date_pt, '%Y-%m-%d')
