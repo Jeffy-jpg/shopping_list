@@ -5,6 +5,7 @@ from tkinter import *
 from history import HistoryPanel
 from export import ExportPanel
 from importframe import ImportPanel
+from inventory_history import book_check
 
 
 ctk.set_appearance_mode("dark")
@@ -63,7 +64,11 @@ class App(ctk.CTk):
         self.export_frame = ExportPanel(self)
         self.import_frame = ImportPanel(self)
 
+        self.discrepancies: list[dict] = []
+        self.after(100, self.load_discrepancies)
+      
     def toggle_lists_panel(self, target):
+        self.history_frame.refresh_hist()
 
         if self.showing_main == target:
             target = "main"
@@ -97,6 +102,9 @@ class App(ctk.CTk):
 
     def change_category(self, category_name):
         self.list_frame.refresh_list(category_name)
+
+    def load_discrepancies(self):
+        self.discrepancies = book_check()
 
 
 app = App()
