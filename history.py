@@ -4,13 +4,13 @@ from inventory_history import load_hist_and_cat
 
 class HistoryPanel(ctk.CTkFrame):
     COLUMNS = [
-        ('Item', 3, 130),
+        ('Item', 2, 80),
         ('Category', 2, 100),
-        ('Method', 1, 80),
+        ('Method', 2, 130),
         ('Change', 1, 80),
         ('Stock After', 1, 95),
         ('Updated', 2, 125),
-        ('Comments', 2, 150)
+        ('Comments', 3, 150)
     ]
 
     def __init__(self, master, on_data_changed=None):
@@ -208,7 +208,7 @@ class HistoryPanel(ctk.CTkFrame):
 
         rows = self.filtered_sorted_rows()
         if not rows:
-            ctk.CTkLabel(self.body, text='No matching history records found').grid(row=0,column=0,columspan=len(self.COLUMNS),pady=20)
+            ctk.CTkLabel(self.body, text='No matching history records found').grid(row=0,column=0,columnspan=len(self.COLUMNS),pady=20)
             return
 
         for row_idx, item in enumerate(rows):
