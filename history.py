@@ -6,10 +6,10 @@ class HistoryPanel(ctk.CTkFrame):
     COLUMNS = [
         ('Item', 2, 80),
         ('Category', 2, 100),
-        ('Method', 2, 130),
+        ('Action', 2, 130),
         ('Change', 1, 80),
         ('Stock After', 1, 95),
-        ('Updated', 2, 125),
+        ('Log Time', 2, 125),
         ('Comments', 3, 150)
     ]
 
@@ -179,7 +179,7 @@ class HistoryPanel(ctk.CTkFrame):
                 continue
 
             if start_date or end_date:
-                row_date = self.extract_date(row.get('date_updated'))
+                row_date = self.extract_date(row.get('logged_at'))
                 if row_date is None:
                     continue
                 if start_date and row_date < start_date:
@@ -193,7 +193,7 @@ class HistoryPanel(ctk.CTkFrame):
         if sort_mode == 'Item(A-Z)':
             filtered.sort(key=lambda row: str(row.get('item_name') or '').lower())
         elif sort_mode == 'Largest Change':
-            filtered.sort(key=lambda row: abs(row.get('difference') or 0), reverse=True)
+            filtered.sort(key=lambda row: abs(row.get('quantity_change') or 0), reverse=True)
         elif sort_mode == 'Oldest':
             filtered.sort(key=lambda row: row.get('id', 0))
         else:
@@ -212,19 +212,19 @@ class HistoryPanel(ctk.CTkFrame):
             return
 
         for row_idx, item in enumerate(rows):
-            diff = item.get('difference')
+            diff = item.get('quantity_change')
             diff_text = f'{diff:+d}' if isinstance(diff, int) else '-'
-            after_val = item.get('new_figure')
+            after_val = item.get('new_quantity')
             after_text = str(after_val) if after_val is not None else '-'
             comment_text = str(item.get('comment') or '').strip() or '-'
 
             values = [
                 str(item.get('item_name') or ''),
                 str(item.get('category') or ''),
-                str(item.get('adj_method') or ''),
+                str(item.get('action') or ''),
                 diff_text,
                 after_text,
-                str(item.get('date_updated') or ''),
+                str(item.get('logged_at') or ''),
                 comment_text,
             ]
 

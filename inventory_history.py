@@ -1,5 +1,4 @@
 from datetime import datetime, timezone
-from enum import Enum
 import sqlite3
 from pathlib import Path
 import sqlite3
@@ -61,12 +60,12 @@ def book_check() -> list[dict]:
                     'category':row_dict['category'],
                     'reason': 'duplicate inventory name',
                     'inventory_qty': row_dict['quantity'],
-                    'history_new_figure': None,
+                    'history_quantity': None,
                 }
             )
             continue
         seen_name_cat.add(pair_key)
-        inven_by_id[row['id']] = row
+        inven_by_id[row['id']] = row_dict
 
     #create keyed dictionary for history entries
     hist_by_id: dict[str, dict] = {}
@@ -86,13 +85,13 @@ def book_check() -> list[dict]:
                     'category': inv['category'],
                     'reason': 'missing from history table',
                     'inventory_qty': inv['quantity'],
-                    'history_new_figure': None,
+                    'history_quantity': None,
                 }
             )
             continue
         
         #ensure stock in inventory table matches final stock figure in last history entry for each item
-        if inv['quantity'] != hist['new_figure']:
+        if inv['quantity'] != hist['new_quantity']:
             discrepancies.append(
                 {
                     'item_key': item_id,
@@ -100,13 +99,15 @@ def book_check() -> list[dict]:
                     'category': inv['category'],
                     'reason': 'quantity mismatch',
                     'inventory_qty': inv['quantity'],
-                    'history_new_figure': hist['new_figure'],
+                    'history_quantity': hist['new_quantity'],
                 }
             )
 
-    #ensure all items in history table exist in inventory table
+    #ensure all active items in history table exist in inventory table
     for item_id, hist in hist_by_id.items():
         if item_id not in inven_by_id:
+            if hist.get('action').strip().lower() == 'deleted':
+                continue
             discrepancies.append(
                 {
                     'item_key': item_id,
@@ -114,10 +115,10 @@ def book_check() -> list[dict]:
                     'category': hist['category'],
                     'reason': 'missing from inventory table',
                     'inventory_qty': None,
-                    'history_new_figure': hist['new_figure']
+                    'history_quantity': hist['new_quantity']
                 }
             )
-    print(discrepancies) if discrepancies else print('No discrepancies')
+
     return discrepancies
 
 def load_hist_and_cat() -> tuple[list[dict], list[str]]:
@@ -128,7 +129,7 @@ def load_hist_and_cat() -> tuple[list[dict], list[str]]:
         cat_rows = cur.execute("SELECT name FROM categories ORDER BY name").fetchall()
         history_rows = cur.execute(
             """
-            SELECT id, item_id, item_name, category, adj_method, difference, new_figure, comment, date_updated
+            SELECT id, item_id, item_name, category, action, quantity_change, new_quantity, comment, logged_at
             FROM item_history
             ORDER BY id DESC
             """

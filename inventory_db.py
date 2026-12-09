@@ -30,11 +30,11 @@ def init_db():
                 item_id INTEGER NOT NULL,
                 item_name TEXT,
                 category TEXT,
-                adj_method TEXT,
-                difference INTEGER,
-                new_figure INTEGER, 
+                action TEXT,
+                quantity_change INTEGER,
+                new_quantity INTEGER, 
                 comment TEXT,
-                date_updated TEXT)
+                logged_at TEXT)
         """)
 
         count  = conn.execute("SELECT COUNT(*) FROM categories").fetchone()[0]
@@ -62,8 +62,8 @@ def delete_category(name):
                               (name,)).fetchall()
         for item_id, item_name, qty, in items:           
             conn.execute("""    
-                INSERT INTO item_history (item_id, item_name, category, adj_method,
-                difference, new_figure, comment, date_updated)
+                INSERT INTO item_history (item_id, item_name, category, action,
+                quantity_change, new_quantity, comment, logged_at)
                 VALUES(?,?,?,?,?,?,?,?)""",
                  (item_id, item_name, name,
                   "Category Deleted", -qty, 0, f"Category '{name}' deleted", now))
@@ -91,7 +91,7 @@ def get_item_by_id(item_id):
 def get_last_modified(item_id):
     with sqlite3.connect(DB_FILE) as conn:
         row = conn.execute(
-            "SELECT MAX(date_updated) FROM item_history WHERE item_id = ?", 
+            "SELECT MAX(logged_at) FROM item_history WHERE item_id = ?", 
             (item_id,)
         ).fetchone()
     return row [0] if row and row[0] else None
@@ -109,8 +109,8 @@ def add_item(category, name, quantity, price, low_stock=0, date_created = None):
         new_id = cur.lastrowid
 
         cur.execute("""
-            INSERT INTO item_history(item_id, item_name, category, adj_method, difference, new_figure,
-            comment, date_updated)
+            INSERT INTO item_history(item_id, item_name, category, action, quantity_change, new_quantity,
+            comment, logged_at)
             VALUES(?,?,?,?,?,?,?,?)""",
             (new_id, name, category, "Initial Stock", quantity, quantity, "Item added to inventory", now))
     return new_id
@@ -131,7 +131,7 @@ def update_item(item_id, new_name, old_qty, new_qty, new_price, low_stock=0):
         method = "Manual Adjust" if diff != 0 else "Details Updated"
         conn.execute("""
             INSERT INTO item_history
-            (item_id, item_name, category, adj_method, difference, new_figure, comment, date_updated)
+            (item_id, item_name, category, action, quantity_change, new_quantity, comment, logged_at)
             VALUES(?,?,?,?,?,?,?,?)""", (item_id, new_name, category, method,
                                           diff, new_qty, "User Update", now))
 
@@ -143,8 +143,8 @@ def delete_item(item_id):
         if row:
             item_name, category, qty = row
             conn.execute("""
-                INSERT INTO item_history (item_id, item_name, category, adj_method,
-                difference, new_figure, comment, date_updated)
+                INSERT INTO item_history (item_id, item_name, category, action,
+                quantity_change, new_quantity, comment, logged_at)
                  VALUES(?,?,?,?,?,?,?,?)""",
                  (item_id, item_name, category, "Deleted", -qty, 0, "Item deleted from inventory", now))
         conn.execute("DELETE FROM inventory WHERE id = ?", (item_id,))
