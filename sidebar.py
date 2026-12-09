@@ -5,6 +5,7 @@ import inventory_db
 class CategorySidebar(ctk.CTkFrame):
     def __init__(self, master):
         super().__init__(master, width=250, corner_radius=0, fg_color= "transparent")
+        self.pack_propagate(False)
 
 
         inventory_db.init_db()

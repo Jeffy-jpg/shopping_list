@@ -19,13 +19,13 @@ class App(ctk.CTk):
 
         #configure frames for window
 
-
         #configuring the grid
         self.grid_columnconfigure(0, weight=1)
         self.grid_columnconfigure(1, weight=0)
         self.grid_columnconfigure(2, weight=9)
         self.grid_rowconfigure(0, weight=1)
         self.grid_rowconfigure(1, weight = 9)
+        self.grid_rowconfigure(2, weight=0)
 
         self.showing_main = "main"
 
@@ -37,22 +37,27 @@ class App(ctk.CTk):
         self.nav_bar = ctk.CTkFrame(self, fg_color="transparent", corner_radius=0)
         self.nav_bar.grid(row= 0, column =2, columnspan=2,  sticky ="nsew", padx=20, pady =(20, 0))
 
-        self.noti_btn = ctk.CTkButton(self.nav_bar, text = "Notifications 🕭",
-                                       font=("arial", 15, "bold"), corner_radius= 8)
-        self.noti_btn.pack(side="right", pady = 10, padx = 10, ipadx = 10, ipady =5)
-
-        self.quick_update_btn = ctk.CTkButton(self.nav_bar, text = "Edit Low Stock",
+        self.home_btn = ctk.CTkButton(self.nav_bar, text = "Home",
                                        font=("arial", 15, "bold"), corner_radius= 8,
+                                       fg_color="#3B82F6", hover_color= "#2563EB",
+                                       command= lambda: self.toggle_lists_panel("main"))
+        self.home_btn.pack(side="left", pady = 10, padx = 10, ipadx = 10, ipady =5)
+
+        self.quick_update_btn = ctk.CTkButton(self.nav_bar, text = "Quick Update",
+                                       font=("arial", 15, "bold"), corner_radius= 8,
+                                       fg_color="#3B82F6", hover_color= "#2563EB",
                                          command=lambda: self.toggle_lists_panel("quick_update"))
         self.quick_update_btn.pack(side="right", pady = 10, padx = 10, ipadx = 10, ipady =5)        
 
         self.export_btn = ctk.CTkButton(self.nav_bar, text = "Export List",
                                        font=("arial", 15, "bold"), corner_radius= 8,
+                                       fg_color="#3B82F6", hover_color= "#2563EB",
                                          command=lambda: self.toggle_lists_panel("export"))
         self.export_btn.pack(side="right", pady = 10, padx = 10, ipadx = 10, ipady =5)
 
         self.history_btn = ctk.CTkButton(self.nav_bar, text = "Item History",
                                        font=("arial", 15, "bold"), corner_radius= 8,
+                                       fg_color="#3B82F6", hover_color= "#2563EB",
                                          command= lambda: self.toggle_lists_panel("history"))
         self.history_btn.pack(side="right", pady = 10, padx = 10, ipadx = 10, ipady =5)
 
@@ -70,33 +75,34 @@ class App(ctk.CTk):
     def toggle_lists_panel(self, target):
         self.history_frame.refresh_hist()
 
-        if self.showing_main == target:
-            target = "main"
+   
         self.list_frame.grid_remove()
         self.history_frame.grid_remove()
         self.export_frame.grid_remove()
         self.quick_update_frame.grid_remove()
 
-        self.history_btn.configure(text="Item History")
-        self.export_btn.configure(text="Export List")
-        self.quick_update_btn.configure(text="Edit Low Stock")
+        self.history_btn.configure(fg_color="#3B82F6", hover_color= "#2563EB")
+        self.export_btn.configure(fg_color="#3B82F6", hover_color= "#2563EB")
+        self.quick_update_btn.configure(fg_color="#3B82F6", hover_color= "#2563EB")
+        self.home_btn.configure(fg_color="#3B82F6", hover_color= "#2563EB")
 
         grid_args = dict(row =1, column = 2, rowspan=2, columnspan = 2, padx=20, pady=20, sticky ="nsew")
 
         if target == "history":
             self.history_frame.grid(**grid_args)
-            self.history_btn.configure(text ="Home Page")
+            self.history_btn.configure(fg_color ="#475569", hover_color = "#334155")
 
         elif target == "export":
             self.export_frame.grid(**grid_args)
-            self.export_btn.configure(text = "Home Page")
+            self.export_btn.configure(fg_color ="#475569", hover_color = "#334155")
 
-        elif target == "update":
+        elif target == "quick_update":
             self.quick_update_frame.grid(**grid_args)
-            self.quick_update_btn.configure(text = "Home Page")
+            self.quick_update_btn.configure(fg_color ="#475569", hover_color = "#334155")
 
-        else:
+        elif target == "main":
             self.list_frame.grid(**grid_args)
+            self.home_btn.configure(fg_color ="#475569", hover_color = "#334155")
 
         self.showing_main = target
 

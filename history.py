@@ -14,8 +14,8 @@ class HistoryPanel(ctk.CTkFrame):
     ]
 
     def __init__(self, master, on_data_changed=None):
-        #super().__init__(master, width=250, corner_radius=10, fg_color= "dark red")
-        super().__init__(master, corner_radius=8)
+        super().__init__(master, corner_radius=8, width = 690, height= 400,)
+        self.pack_propagate(False)
         self.on_data_changed = on_data_changed
         self.rows: list[dict] =[]
 

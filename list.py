@@ -51,7 +51,8 @@ def notify_stock_changes(prev_status: str | None, item: dict):
 
 class ShoppingListPanel (ctk.CTkFrame):
     def __init__(self,master):
-        super().__init__(master, width = 500, corner_radius=8, fg_color="#1e1e1e")
+        super().__init__(master, width = 690, height= 400, corner_radius=8, fg_color="#1e1e1e")
+        self.pack_propagate(False)
 
         inventory_db.init_db()
         categories = inventory_db.get_categories()
