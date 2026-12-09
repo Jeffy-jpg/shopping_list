@@ -82,27 +82,32 @@ class CategorySidebar(ctk.CTkFrame):
                 print(f"Created Category: {new_cat}")
 
     def delete_current_category(self):
-        if len(self.categories)<=1:
-            messagebox.showwarning("Error", "You Must Have At Least One Category")
+        if self.selected_category == "All Categories":
+            messagebox.showwarning("Protected", "'All Categories' cannot be deleted.")
+            return
+
+        if len(self.categories) <=1:
+            messagebox.showwarning("Error", "You Must Have At Least One Category.")
             return
 
         target = self.selected_category
 
-        confirm = messagebox.askyesno("Confirmation",
-                                       f"Are you sure you want to delete the category "
-                                       f"{target} and all its items?"
-                                       )
+        confirm = messagebox.askyesno(
+            "Confirmation",
+            f"Are you sure you want to delete the category '{target} and all it's items?"
+        )
+
         if not confirm:
             return
 
-        getattr(self.master, "list_frame").delete_category_data(target)
+        inventory_db.delete_category(target)
 
-        self.categories.remove(target)
+        self.categories = inventory_db.get_categories()
         self.selected_category = self.categories[0]
         self.render_btn()
 
         getattr(self.master, "change_category")(self.selected_category)
-        print(f"Deleted Category: {target}. Switched to: {self.selected_category}")
+        print(f"Deleted category:{target}. Swtiched to {self.selected_category}")
 
     def category_clicked(self, name):
         self.selected_category = name
