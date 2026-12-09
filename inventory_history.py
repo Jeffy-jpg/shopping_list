@@ -1,5 +1,4 @@
 from datetime import datetime, timezone
-from enum import Enum
 import sqlite3
 from pathlib import Path
 import sqlite3
@@ -25,9 +24,6 @@ def book_check() -> list[dict]:
             """
         ).fetchall()
 
-        #print([tuple(r) for r in cur.execute("PRAGMA database_list").fetchall()])
-        #print([dict(r) for r in cur.execute("PRAGMA table_info(item_history)").fetchall()])
-
         #fetch exclusively latest history entry for each unique item
         latest_history_rows = cur.execute(
             """
@@ -44,76 +40,82 @@ def book_check() -> list[dict]:
         ).fetchall()
 
     #create keyed dictionary from inventory list and double check no duplicate items are present in the process
-    inven_by_name: dict[str, dict] = {}
+    seen_name_cat: set[tuple[str, str]] = set()
+    inven_by_id: dict[int, dict] = {}
+
     for row in inventory_rows:
         if row['name'] is None:
             continue
-        key = str(row['name']).strip()
-        if key in inven_by_name:
-            ex_category = inven_by_name[key].get('category' or '').strip().lower()
-            cur_category = (row.get('category') or '').strip().lower()
-            if ex_category == cur_category:
-                discrepancies.append(
-                    {
-                        'item_key': key,
-                        'name': row['name'],
-                        'category':row['category'],
-                        'reason': 'duplicate inventory name',
-                        'inventory_qty': row['quantity'],
-                        'history_new_figure': None,
-                    }
-                )
-                continue
-        inven_by_name[key] = dict(row)
+
+        row_dict = dict(row)
+        name_key = str(row['name']).strip()
+        cat_key = (row_dict.get('category') or '').strip().lower()
+        pair_key = (name_key.lower(), cat_key)
+
+        if pair_key in seen_name_cat:
+            discrepancies.append(
+                {
+                    'item_key': row_dict['id'],
+                    'name': row_dict['name'],
+                    'category':row_dict['category'],
+                    'reason': 'duplicate inventory name',
+                    'inventory_qty': row_dict['quantity'],
+                    'history_quantity': None,
+                }
+            )
+            continue
+        seen_name_cat.add(pair_key)
+        inven_by_id[row['id']] = row_dict
 
     #create keyed dictionary for history entries
-    hist_by_key: dict[str, dict] = {}
+    hist_by_id: dict[str, dict] = {}
     for row in latest_history_rows:
-        if row['item_name'] is None:
+        if row['item_id'] is None:
             continue
-        key = str(row['item_name']).strip()
-        hist_by_key[key] = dict(row)
+        hist_by_id[int(row['item_id'])] = dict(row)
 
     #ensure all items from inventory table have an existing entry in history table
-    for item_key, inv in inven_by_name.items():
-        hist = hist_by_key.get(item_key)
+    for item_id, inv in inven_by_id.items():
+        hist = hist_by_id.get(item_id)
         if hist is None:
             discrepancies.append(
                 {
-                    'item_key': item_key,
+                    'item_key': item_id,
                     'name': inv['name'],
                     'category': inv['category'],
                     'reason': 'missing from history table',
                     'inventory_qty': inv['quantity'],
-                    'history_new_figure': None,
+                    'history_quantity': None,
                 }
             )
             continue
         
         #ensure stock in inventory table matches final stock figure in last history entry for each item
-        if inv['quantity'] != hist['new_figure']:
+        if inv['quantity'] != hist['new_quantity']:
             discrepancies.append(
                 {
-                    'item_key': item_key,
+                    'item_key': item_id,
                     'name': inv['name'],
                     'category': inv['category'],
                     'reason': 'quantity mismatch',
                     'inventory_qty': inv['quantity'],
-                    'history_new_figure': hist['new_figure'],
+                    'history_quantity': hist['new_quantity'],
                 }
             )
 
-    #ensure all items in history table exist in inventory table
-    for item_key, hist in hist_by_key.items():
-        if item_key not in inven_by_name:
+    #ensure all active items in history table exist in inventory table
+    for item_id, hist in hist_by_id.items():
+        if item_id not in inven_by_id:
+            if hist.get('action').strip().lower() == 'deleted':
+                continue
             discrepancies.append(
                 {
-                    'item_key': item_key,
+                    'item_key': item_id,
                     'name': hist['item_name'],
                     'category': hist['category'],
                     'reason': 'missing from inventory table',
                     'inventory_qty': None,
-                    'history_new_figure': hist['new_figure']
+                    'history_quantity': hist['new_quantity']
                 }
             )
 
@@ -127,7 +129,7 @@ def load_hist_and_cat() -> tuple[list[dict], list[str]]:
         cat_rows = cur.execute("SELECT name FROM categories ORDER BY name").fetchall()
         history_rows = cur.execute(
             """
-            SELECT id, item_id, item_name, category, adj_method, difference, new_figure, comment, date_updated
+            SELECT id, item_id, item_name, category, action, quantity_change, new_quantity, comment, logged_at
             FROM item_history
             ORDER BY id DESC
             """

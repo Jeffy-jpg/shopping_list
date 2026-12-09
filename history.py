@@ -4,13 +4,13 @@ from inventory_history import load_hist_and_cat
 
 class HistoryPanel(ctk.CTkFrame):
     COLUMNS = [
-        ('Item', 3, 130),
+        ('Item', 2, 80),
         ('Category', 2, 100),
-        ('Method', 1, 80),
+        ('Action', 2, 130),
         ('Change', 1, 80),
         ('Stock After', 1, 95),
-        ('Updated', 2, 125),
-        ('Comments', 2, 150)
+        ('Log Time', 2, 125),
+        ('Comments', 3, 150)
     ]
 
     def __init__(self, master, on_data_changed=None):
@@ -136,7 +136,7 @@ class HistoryPanel(ctk.CTkFrame):
         if categories is not None:
             values = categories if categories and categories[0] == 'All' else['All', *dict.fromkeys(categories)]
         else:
-            derived = sorted({(r.get('category') or '').strip() for r in self.rows if r.gt('category')})
+            derived = sorted({(r.get('category') or '').strip() for r in self.rows if r.get('category')})
             values = ['All', *derived]
 
         self.category_menu.configure(values=values)
@@ -150,7 +150,7 @@ class HistoryPanel(ctk.CTkFrame):
     def extract_date(raw_value: str | None) -> str | None:
         if not raw_value:
             return None
-        text = str(raw_value).strip
+        text = str(raw_value).strip()
         date_pt = text[:10]
         try:
             datetime.strptime(date_pt, '%Y-%m-%d')
@@ -179,7 +179,7 @@ class HistoryPanel(ctk.CTkFrame):
                 continue
 
             if start_date or end_date:
-                row_date = self.extract_date(row.get('date_updated'))
+                row_date = self.extract_date(row.get('logged_at'))
                 if row_date is None:
                     continue
                 if start_date and row_date < start_date:
@@ -193,7 +193,7 @@ class HistoryPanel(ctk.CTkFrame):
         if sort_mode == 'Item(A-Z)':
             filtered.sort(key=lambda row: str(row.get('item_name') or '').lower())
         elif sort_mode == 'Largest Change':
-            filtered.sort(key=lambda row: abs(row.get('difference') or 0), reverse=True)
+            filtered.sort(key=lambda row: abs(row.get('quantity_change') or 0), reverse=True)
         elif sort_mode == 'Oldest':
             filtered.sort(key=lambda row: row.get('id', 0))
         else:
@@ -208,23 +208,23 @@ class HistoryPanel(ctk.CTkFrame):
 
         rows = self.filtered_sorted_rows()
         if not rows:
-            ctk.CTkLabel(self.body, text='No matching history records found').grid(row=0,column=0,columspan=len(self.COLUMNS),pady=20)
+            ctk.CTkLabel(self.body, text='No matching history records found').grid(row=0,column=0,columnspan=len(self.COLUMNS),pady=20)
             return
 
         for row_idx, item in enumerate(rows):
-            diff = item.get('difference')
+            diff = item.get('quantity_change')
             diff_text = f'{diff:+d}' if isinstance(diff, int) else '-'
-            after_val = item.get('new_figure')
+            after_val = item.get('new_quantity')
             after_text = str(after_val) if after_val is not None else '-'
             comment_text = str(item.get('comment') or '').strip() or '-'
 
             values = [
                 str(item.get('item_name') or ''),
                 str(item.get('category') or ''),
-                str(item.get('adj_method') or ''),
+                str(item.get('action') or ''),
                 diff_text,
                 after_text,
-                str(item.get('date_updated') or ''),
+                str(item.get('logged_at') or ''),
                 comment_text,
             ]
 
