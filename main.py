@@ -4,7 +4,7 @@ from list import ShoppingListPanel
 from tkinter import *
 from history import HistoryPanel
 from export import ExportPanel
-from quick_update import ImportPanel
+from quick_update import quick_update_panel
 from inventory_history import book_check
 
 
@@ -41,10 +41,10 @@ class App(ctk.CTk):
                                        font=("arial", 15, "bold"), corner_radius= 8)
         self.noti_btn.pack(side="right", pady = 10, padx = 10, ipadx = 10, ipady =5)
 
-        self.import_btn = ctk.CTkButton(self.nav_bar, text = "Edit Low Stock",
+        self.quick_update_btn = ctk.CTkButton(self.nav_bar, text = "Edit Low Stock",
                                        font=("arial", 15, "bold"), corner_radius= 8,
-                                         command=lambda: self.toggle_lists_panel("import"))
-        self.import_btn.pack(side="right", pady = 10, padx = 10, ipadx = 10, ipady =5)        
+                                         command=lambda: self.toggle_lists_panel("quick_update"))
+        self.quick_update_btn.pack(side="right", pady = 10, padx = 10, ipadx = 10, ipady =5)        
 
         self.export_btn = ctk.CTkButton(self.nav_bar, text = "Export List",
                                        font=("arial", 15, "bold"), corner_radius= 8,
@@ -62,7 +62,7 @@ class App(ctk.CTk):
 
         self.history_frame = HistoryPanel(self)
         self.export_frame = ExportPanel(self)
-        self.import_frame = ImportPanel(self)
+        self.quick_update_frame = quick_update_panel(self)
 
         self.discrepancies: list[dict] = []
         self.after(100, self.load_discrepancies)
@@ -75,11 +75,11 @@ class App(ctk.CTk):
         self.list_frame.grid_remove()
         self.history_frame.grid_remove()
         self.export_frame.grid_remove()
-        self.import_frame.grid_remove()
+        self.quick_update_frame.grid_remove()
 
         self.history_btn.configure(text="Item History")
         self.export_btn.configure(text="Export List")
-        self.import_btn.configure(text="Edit Low Stock")
+        self.quick_update_btn.configure(text="Edit Low Stock")
 
         grid_args = dict(row =1, column = 2, rowspan=2, columnspan = 2, padx=20, pady=20, sticky ="nsew")
 
@@ -91,9 +91,9 @@ class App(ctk.CTk):
             self.export_frame.grid(**grid_args)
             self.export_btn.configure(text = "Home Page")
 
-        elif target == "import":
-            self.import_frame.grid(**grid_args)
-            self.import_btn.configure(text = "Home Page")
+        elif target == "update":
+            self.quick_update_frame.grid(**grid_args)
+            self.quick_update_btn.configure(text = "Home Page")
 
         else:
             self.list_frame.grid(**grid_args)
