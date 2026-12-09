@@ -105,9 +105,20 @@ class App(ctk.CTk):
             self.home_btn.configure(fg_color ="#475569", hover_color = "#334155")
 
         self.showing_main = target
+        self.change_category(self.sidebar_frame.selected_category)
+        self.change_category(self.sidebar_frame.selected_category)
 
+#shows passes the current category selection to the releveant frame
     def change_category(self, category_name):
-        self.list_frame.refresh_list(category_name)
+        if self.showing_main == "history":
+            self.history_frame.filter_by_category(category_name)
+        elif self.showing_main == "export":
+            self.history_frame.filter_by_category(category_name)
+        elif self.showing_main == "quick_update":
+            self.quick_update_frame.filter_by_category(category_name)
+        else:
+            self.list_frame.refresh_list(category_name)
+
 
     def load_discrepancies(self):
         self.discrepancies = book_check()

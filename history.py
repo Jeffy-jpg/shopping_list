@@ -244,3 +244,9 @@ class HistoryPanel(ctk.CTkFrame):
     def refresh_hist(self):
         rows, categories = load_hist_and_cat()
         self.set_hist_data(rows, categories)
+
+    def filter_by_category(self, category_name: str):
+        #converting the current 'all categories' to the button selection
+        target = "All" if category_name == "All Categories" else category_name
+        self.category_var.set(target)
+        self.render_rows()

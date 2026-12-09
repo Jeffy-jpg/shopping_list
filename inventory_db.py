@@ -96,6 +96,12 @@ def get_last_modified(item_id):
         ).fetchone()
     return row [0] if row and row[0] else None
 
+def get_all_items():
+    with sqlite3.connect(DB_FILE) as conn:
+        conn.row_factory = sqlite3.Row
+        rows =  conn.execute("SELECT * FROM inventory ORDER by category, name").fetchall()
+    return [dict(row) for row in rows]
+
 def add_item(category, name, quantity, price, low_stock=0, date_created = None):
     now = date_created or datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     with sqlite3.connect(DB_FILE) as conn:

@@ -12,7 +12,7 @@ class CategorySidebar(ctk.CTkFrame):
         self.categories = inventory_db.get_categories()
 
         self.button_widget = []
-        self.selected_category = self.categories[0] if self.categories else "Groceries"
+        self.selected_category = "All Categories"
 
         self.category_title = ctk.CTkLabel(self, text="Shopping Categories",
                                             font=("Segoe UI", 18, "bold"),
@@ -51,7 +51,8 @@ class CategorySidebar(ctk.CTkFrame):
 
         self.button_widget.clear()
         self.categories = inventory_db.get_categories()
-        for category_name in self.categories:
+        display_categories = ["All Categories"] + self.categories
+        for category_name in display_categories:
             if category_name == self.selected_category:
                 fg_col = "#3B82F6"
                 hover_col = "#2563EB"
@@ -67,19 +68,25 @@ class CategorySidebar(ctk.CTkFrame):
 
             new_btn.pack(pady=5, padx=20, fill="x")
             self.button_widget.append(new_btn)
+
+            if self.selected_category == "All Categories":
+                self.del_cat_button.configure(state = "disabled", fg_color = "#64748B")
+            else: 
+                self.del_cat_button.configure(state="normal", fg_color = "#EF4444")
             
     def add_new_category(self):       
         new_cat = self.cat_entry.get().strip().capitalize()
 
-        if new_cat:
-            
-            if new_cat not in self.categories:
-                inventory_db.add_category(new_cat)
-                self.selected_category = new_cat
-                self.cat_entry.delete(0, 'end') #this is to empty the entry slot
-                self.render_btn()
-                getattr(self.master, "change_category")(new_cat)
-                print(f"Created Category: {new_cat}")
+        if not new_cat or new_cat.lower() == "all categories":
+            return
+        
+        if new_cat not in self.categories:
+            inventory_db.add_category(new_cat)
+            self.selected_category = new_cat
+            self.cat_entry.delete(0, 'end') #this is to empty the entry slot
+            self.render_btn()
+            getattr(self.master, "change_category")(new_cat)
+            print(f"Created Category: {new_cat}")
 
     def delete_current_category(self):
         if self.selected_category == "All Categories":
@@ -103,10 +110,10 @@ class CategorySidebar(ctk.CTkFrame):
         inventory_db.delete_category(target)
 
         self.categories = inventory_db.get_categories()
-        self.selected_category = self.categories[0]
+        self.selected_category = "All Categories"
         self.render_btn()
 
-        getattr(self.master, "change_category")(self.selected_category)
+        getattr(self.master, "change_category")("All Categories")
         print(f"Deleted category:{target}. Swtiched to {self.selected_category}")
 
     def category_clicked(self, name):

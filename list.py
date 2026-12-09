@@ -76,7 +76,7 @@ class ShoppingListPanel (ctk.CTkFrame):
         self.scroll_frame = ctk.CTkScrollableFrame(self, fg_color="transparent")
         self.scroll_frame.pack(fill="both", expand = True, padx = 15, pady = (0,10))  
         
-        self.refresh_list("Groceries")
+        self.refresh_list("All Categories")
 
     def refresh_list(self, category_name):
         category_name = category_name.capitalize()
@@ -88,6 +88,18 @@ class ShoppingListPanel (ctk.CTkFrame):
         self.row_frames.clear()
         items = inventory_db.get_items_by_category(category_name)
 
+        if category_name.strip().lower() == "all categories":
+            self.current_category = "All Categories"
+            self.title_label.configure(text = "All Categories List")
+            self.open_add_btn.pack_forget()
+            items= inventory_db.get_all_items()
+        else:
+            category_name = category_name.capitalize()
+            self.current_category = category_name
+            self.title_label.configure(text=f"{category_name} List")
+            self.open_add_btn.pack(side="right", padx=10)  # Show Add Item button
+            items = inventory_db.get_items_by_category(category_name)
+
         for item in items:
             item_name = item["name"]
             qty = item["quantity"]
@@ -97,8 +109,13 @@ class ShoppingListPanel (ctk.CTkFrame):
             item_row.pack(pady=10, padx=5, fill="x")
             self.row_frames.append(item_row)
 
+            display_name = (
+                f"{item_name} ({item['category']})"
+                if self.current_category == "All Categories"
+                else item_name
+            )
 
-            item_label = ctk.CTkLabel(item_row, text =item_name, font =("segoe UI", 15, "bold"))
+            item_label = ctk.CTkLabel(item_row, text =display_name, font =("segoe UI", 15, "bold"))
             item_label.pack(side="left", fill="x", expand=False, padx=10, pady=10)
 
 
