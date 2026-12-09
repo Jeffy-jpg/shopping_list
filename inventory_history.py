@@ -106,7 +106,7 @@ def book_check() -> list[dict]:
     #ensure all active items in history table exist in inventory table
     for item_id, hist in hist_by_id.items():
         if item_id not in inven_by_id:
-            if hist.get('action' or '').strip().lower() == 'deleted': 
+            if (hist.get('action') or '').strip().lower() == 'deleted': 
                 continue
             discrepancies.append(
                 {

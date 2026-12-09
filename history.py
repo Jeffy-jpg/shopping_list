@@ -14,8 +14,8 @@ class HistoryPanel(ctk.CTkFrame):
     ]
 
     def __init__(self, master, on_data_changed=None):
-        #super().__init__(master, width=250, corner_radius=10, fg_color= "dark red")
-        super().__init__(master, corner_radius=8)
+        super().__init__(master, corner_radius=8, width = 690, height= 400,)
+        self.grid_propagate(False)
         self.on_data_changed = on_data_changed
         self.rows: list[dict] =[]
 
@@ -244,3 +244,9 @@ class HistoryPanel(ctk.CTkFrame):
     def refresh_hist(self):
         rows, categories = load_hist_and_cat()
         self.set_hist_data(rows, categories)
+
+    def filter_by_category(self, category_name: str):
+        #converting the current 'all categories' to the button selection
+        target = "All" if category_name == "All Categories" else category_name
+        self.category_var.set(target)
+        self.render_rows()
