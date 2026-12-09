@@ -68,7 +68,7 @@ def book_check() -> list[dict]:
         inven_by_id[row['id']] = row_dict
 
     #create keyed dictionary for history entries
-    hist_by_id: dict[str, dict] = {}
+    hist_by_id: dict[int, dict] = {}
     for row in latest_history_rows:
         if row['item_id'] is None:
             continue
