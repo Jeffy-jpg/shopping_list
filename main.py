@@ -4,7 +4,7 @@ from list import ShoppingListPanel
 from tkinter import *
 from history import HistoryPanel
 from export import ExportPanel
-from importframe import ImportPanel
+from quick_update import ImportPanel
 from inventory_history import book_check
 
 
