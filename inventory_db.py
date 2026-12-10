@@ -102,6 +102,22 @@ def get_all_items():
         rows =  conn.execute("SELECT * FROM inventory ORDER by category, name").fetchall()
     return [dict(row) for row in rows]
 
+def find_item_by_name(name, exclude_id=None):
+    with sqlite3.connect(DB_FILE) as conn:
+        conn.row_factory = sqlite3.Row
+        if exclude_id is not None:
+            rows = conn.execute(
+                "SELECT * FORM  inventory WHERE LOWER(TRIM(name)) = LOWER(TRIM(?)) and id !=?",
+                (name, exclude_id)
+            ).fetchall()
+
+        else: 
+            rows = conn.execute(
+                "SELECT * FROM inventory WHERE LOWER (TRIM(name)) = LOWER(TRIM(?))",
+                (name,)
+            ).fetchall()
+    return [dict(row) for row in rows]
+
 def add_item(category, name, quantity, price, low_stock=0, date_created = None):
     now = date_created or datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     with sqlite3.connect(DB_FILE) as conn:

@@ -1,20 +1,8 @@
-"""Pure export functions (no GUI). Used by export.py.
-
-Items are the dicts returned by inventory_db, with keys:
-    id, name, quantity, price, category, low_stock
-Two modes:
-    "shopping"  - only items that are low or out of stock (what to buy)
-    "inventory" - every item with its current stock and price
-
-Items added by hand in the export panel are "extra" rows (see make_extra).
-"""
-
 from datetime import date
 from html import escape
 
 
 def stock_status(item):
-    """Same rules as get_stock_status in list.py."""
     qty = item.get("quantity", 0) or 0
     try:
         threshold = max(0, int(str(item.get("low_stock", 0)).strip()))
@@ -40,7 +28,6 @@ def _norm(item):
 
 
 def make_extra(name, quantity=1, category="Other"):
-    """A one-off item added by hand. It is exported as 'Name xQty'."""
     return {
         "id": None,
         "name": str(name).strip(),
@@ -134,7 +121,6 @@ def render_html(rows, mode="shopping"):
 """
 
 
-# convenience wrappers that take raw inventory items
 def to_text(items, mode="shopping"):
     return render_text(select_items(items, mode), mode)
 

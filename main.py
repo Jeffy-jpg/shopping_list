@@ -6,6 +6,7 @@ from history import HistoryPanel
 from export import ExportPanel
 from quick_update import quick_update_panel
 from inventory_history import book_check
+from discrepancies import discrepancies_panel
 
 
 ctk.set_appearance_mode("dark")
@@ -56,6 +57,12 @@ class App(ctk.CTk):
                                          command=lambda: self.toggle_lists_panel("export"))
         self.export_btn.pack(side="right", pady = 10, padx = 10, ipadx = 10, ipady =5)
 
+        self.discrepancies_btn = ctk.CTkButton(self.nav_bar, text = "Discrepancies",
+                                       font=("arial", 15, "bold"), corner_radius= 8,
+                                       fg_color="#3B82F6", hover_color= "#2563EB",
+                                         command= lambda: self.toggle_lists_panel("discrepancies"))
+        self.discrepancies_btn.pack(side="right", pady = 10, padx = 10, ipadx = 10, ipady =5)
+
         self.history_btn = ctk.CTkButton(self.nav_bar, text = "Item History",
                                        font=("arial", 15, "bold"), corner_radius= 8,
                                        fg_color="#3B82F6", hover_color= "#2563EB",
@@ -69,6 +76,7 @@ class App(ctk.CTk):
         self.history_frame = HistoryPanel(self)
         self.export_frame = ExportPanel(self)
         self.quick_update_frame = quick_update_panel(self)
+        self.discrepancies_frame = discrepancies_panel(self)
 
         self.discrepancies: list[dict] = []
         self.after(100, self.load_discrepancies)
@@ -79,10 +87,12 @@ class App(ctk.CTk):
    
         self.list_frame.grid_remove()
         self.history_frame.grid_remove()
+        self.discrepancies_frame.grid_remove()
         self.export_frame.grid_remove()
         self.quick_update_frame.grid_remove()
-
+        
         self.history_btn.configure(fg_color="#3B82F6", hover_color= "#2563EB")
+        self.discrepancies_btn.configure(fg_color="#3B82F6", hover_color= "#2563EB")
         self.export_btn.configure(fg_color="#3B82F6", hover_color= "#2563EB")
         self.quick_update_btn.configure(fg_color="#3B82F6", hover_color= "#2563EB")
         self.home_btn.configure(fg_color="#3B82F6", hover_color= "#2563EB")
@@ -92,6 +102,10 @@ class App(ctk.CTk):
         if target == "history":
             self.history_frame.grid(**grid_args)
             self.history_btn.configure(fg_color ="#475569", hover_color = "#334155")
+
+        elif target == "discrepancies":
+            self.discrepancies_frame.grid(**grid_args)
+            self.discrepancies_btn.configure(fg_color ="#475569", hover_color = "#334155")
 
         elif target == "export":
             self.export_frame.grid(**grid_args)

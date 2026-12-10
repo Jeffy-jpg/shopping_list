@@ -205,6 +205,22 @@ class AddItemModal(ctk.CTkToplevel):
         name = self.name_entry.get().strip()
         if not name:
             return
+
+        existing = inventory_db.find_item_by_name(name)
+        other_cats = sorted({
+            item["category"] for item in existing
+            if item ["category"].lower() != self.parent_panel.current_category.lower()
+        })
+
+        if other_cats:
+            cats_text = ", ".join(other_cats)
+            confirm = messagebox.askyesno(
+                "Duplicate Item Name",
+                f"'{name}' already exist in: {cats_text}.\n\n Do you still want to add it to"\
+                f"'{self.parent_panel.current_category}'?", parent=self
+            )
+            if not confirm:
+                return
         try:
             quantity = int(self.qty_entry.get().strip() or 1)
         except ValueError:
@@ -321,6 +337,22 @@ class EditItemModal(ctk.CTkToplevel):
         name = self.name_entry.get().strip()
         if not name:
             return
+
+        existing = inventory_db.find_item_by_name(name)
+        other_cats = sorted({
+            item["category"] for item in existing
+            if item ["category"].lower() != self.parent_panel.current_category.lower()
+        })
+
+        if other_cats:
+            cats_text = ", ".join(other_cats)
+            confirm = messagebox.askyesno(
+                "Duplicate Item Name",
+                f"'{name}' already exist in: {cats_text}.\n\n Do you still want to add it to"\
+                f"'{self.parent_panel.current_category}'?", parent=self
+            )
+            if not confirm:
+                return
         
         prev_status = get_stock_status(self.item_dict)
 
