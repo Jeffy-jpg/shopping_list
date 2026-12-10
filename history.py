@@ -27,13 +27,13 @@ class HistoryPanel(ctk.CTkFrame):
         controls.grid(row=0, column=0, sticky='ew', padx=8, pady=(8, 4))
 
         self.category_var = ctk.StringVar(value='All')
-        self.category_menu = ctk.CTkOptionMenu(
-            controls,
-            values = ['All'],
-            variable = self.category_var,
-            command = lambda choice:self.render_rows(),
-            width=140,
-        )
+        #self.category_menu = ctk.CTkOptionMenu(
+        #controls,
+        #values = ['All']
+        #variable = self.category_var,
+        #command = lambda choice:self.render_rows()
+        #width=140,
+        #)
         
         ctk.CTkLabel(controls, text='Sort by:').pack(side='left', padx=(0,6))
         self.sort_var = ctk.StringVar(value='Newest')
@@ -137,7 +137,7 @@ class HistoryPanel(ctk.CTkFrame):
             derived = sorted({(r.get('category') or '').strip() for r in self.rows if r.get('category')})
             values = ['All', *derived]
 
-        self.category_menu.configure(values=values)
+        #self.category_menu.configure(values=values)
         if self.category_var.get() not in values:
             self.category_var.set('All')
 
