@@ -245,16 +245,36 @@ class HistoryPanel(ctk.CTkFrame):
         self.render_rows()
 
 class ToolTip:
-    def __init__(self, widget, text: str):
+    def __init__(self, widget, text:str,delay: int = 300):
         self.widget = widget
         self.text = text
+        self.delay = delay 
         self.tooltip_window = None
+        self.after_id = None
 
-        self.widget.bind("<Enter>", self.show_tip)
-        self.widget.bind("<Leave>", self.hide_tip)
+        self.widget.bind("<Enter>", self.schedule_tip, add = "+")
+        self.widget.bind("<Leave>", self.cancel_and_hide, add = "+")
+        self.widget.bind("<ButtonPress>", self.cancel_and_hide, add = "+")
+        self.widget.bind("<Destroy>", self.cancel_and_hide, add = "+")
+
+
+    def schedule_tip(self, event = None):
+        self.cancel_timer()
+        self.after_id = self.widget.after(self.delay, self.show_tip)
+
+    def cancel_timer(self):
+        if self.after_id:
+            self.widget.after_cancel(self.after_id)
+            self.after_id = None
 
     def show_tip(self, event = None):
         if self.tooltip_window or not self.text or self.text == "-":
+            return
+
+        #verify mouse position
+        x_root, y_root = self.widget.winfo_pointerxy()
+        hovered = self.widget.winfo_containing(x_root, y_root)
+        if hovered is not self.widget and hovered not in self.widget.winfo_children():
             return
 
         #cursor position
@@ -266,6 +286,8 @@ class ToolTip:
         tw.attributes("-topmost", True)
         tw.wm_geometry(f"+{x}+{y}")
 
+        tw.bind("<Leave>", self. cancel_and_hide)
+
         label = ctk.CTkLabel(tw, text = self.text, fg_color="#0F172A", text_color="#F8FAFC",
                              corner_radius=6, padx=10, pady=5, font=("Segoe UI", 12), 
                              wraplength=260, justify = "left")
@@ -276,4 +298,8 @@ class ToolTip:
             self.tooltip_window.destroy()
             self.tooltip_window = None
 
-
+    def cancel_and_hide(self, event = None):
+        self.cancel_timer()
+        if self.tooltip_window:
+            self.tooltip_window.destroy()
+            self.tooltip_window = None
