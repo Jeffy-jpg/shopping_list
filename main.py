@@ -14,7 +14,7 @@ class App(ctk.CTk):
     def __init__(self):
         super().__init__()
         self.title("Shopping List")
-        self.geometry("1200x600")
+        self.geometry("1250x600")
         self.resizable(True, True)
 
         #configure frames for window

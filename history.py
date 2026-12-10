@@ -26,7 +26,6 @@ class HistoryPanel(ctk.CTkFrame):
         controls = ctk.CTkFrame(self, fg_color='transparent')
         controls.grid(row=0, column=0, sticky='ew', padx=8, pady=(8, 4))
 
-        ctk.CTkLabel(controls, text='Category').pack(side='left', padx=(0,6))
         self.category_var = ctk.StringVar(value='All')
         self.category_menu = ctk.CTkOptionMenu(
             controls,
@@ -35,8 +34,7 @@ class HistoryPanel(ctk.CTkFrame):
             command = lambda choice:self.render_rows(),
             width=140,
         )
-        self.category_menu.pack(side='left', padx=(0,10))
-
+        
         ctk.CTkLabel(controls, text='Sort by:').pack(side='left', padx=(0,6))
         self.sort_var = ctk.StringVar(value='Newest')
         self.sort_menu = ctk.CTkOptionMenu(
