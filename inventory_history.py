@@ -60,7 +60,7 @@ def book_check() -> list[dict]:
                     'category':row_dict['category'],
                     'reason': 'duplicate inventory name',
                     'inventory_qty': row_dict['quantity'],
-                    'history_quantity': None,
+                    'history_qty': None,
                 }
             )
             continue
@@ -85,7 +85,7 @@ def book_check() -> list[dict]:
                     'category': inv['category'],
                     'reason': 'missing from history table',
                     'inventory_qty': inv['quantity'],
-                    'history_quantity': None,
+                    'history_qty': None,
                 }
             )
             continue
@@ -100,7 +100,7 @@ def book_check() -> list[dict]:
                     'category': inv['category'],
                     'reason': 'listed as deleted in history but still in inventory',
                     'inventory_qty': inv['quantity'],
-                    'history_quantity': hist['new_quantity'],
+                    'history_qty': hist['new_quantity'],
                 }
             )
             continue
@@ -114,7 +114,7 @@ def book_check() -> list[dict]:
                     'category': inv['category'],
                     'reason': 'quantity mismatch',
                     'inventory_qty': inv['quantity'],
-                    'history_quantity': hist['new_quantity'],
+                    'history_qty': hist['new_quantity'],
                 }
             )
 
@@ -130,7 +130,7 @@ def book_check() -> list[dict]:
                     'category': hist['category'],
                     'reason': 'missing from inventory table',
                     'inventory_qty': None,
-                    'history_quantity': hist['new_quantity']
+                    'history_qty': hist['new_quantity']
                 }
             )
 

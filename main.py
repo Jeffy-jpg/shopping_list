@@ -5,7 +5,6 @@ from tkinter import *
 from history import HistoryPanel
 from export import ExportPanel
 from quick_update import quick_update_panel
-from inventory_history import book_check
 from discrepancies import discrepancies_panel
 
 
@@ -78,9 +77,6 @@ class App(ctk.CTk):
         self.quick_update_frame = quick_update_panel(self)
         self.discrepancies_frame = discrepancies_panel(self)
 
-        self.discrepancies: list[dict] = []
-        self.after(100, self.load_discrepancies)
-      
     def toggle_lists_panel(self, target):
         self.history_frame.refresh_hist()
 
@@ -133,11 +129,6 @@ class App(ctk.CTk):
             self.quick_update_frame.filter_by_category(category_name)
         else:
             self.list_frame.refresh_list(category_name)
-
-
-    def load_discrepancies(self):
-        self.discrepancies = book_check()
-
 
 app = App()
 app.mainloop()
