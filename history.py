@@ -22,29 +22,8 @@ class HistoryPanel(ctk.CTkFrame):
         self.grid_rowconfigure(3, weight=1)
         self.grid_columnconfigure(0, weight=1)
 
-        #category filter menu and sort menu
-        controls = ctk.CTkFrame(self, fg_color='transparent')
-        controls.grid(row=0, column=0, sticky='ew', padx=8, pady=(8, 4))
-
         self.category_var = ctk.StringVar(value='All')
-        #self.category_menu = ctk.CTkOptionMenu(
-        #controls,
-        #values = ['All']
-        #variable = self.category_var,
-        #command = lambda choice:self.render_rows()
-        #width=140,
-        #)
-        
-        ctk.CTkLabel(controls, text='Sort by:').pack(side='left', padx=(0,6))
-        self.sort_var = ctk.StringVar(value='Newest')
-        self.sort_menu = ctk.CTkOptionMenu(
-            controls,
-            values = ['Newest', 'Oldest', 'Item(A-Z)', 'Largest Change'],
-            variable = self.sort_var,
-            command = lambda choice: self.render_rows(),
-            width=145
-        )
-        self.sort_menu.pack(side='left')
+    
 
         #filter control bar
         filter_controls = ctk.CTkFrame(self, fg_color='transparent')
@@ -83,6 +62,21 @@ class HistoryPanel(ctk.CTkFrame):
             width=65,
             command=self.clear_filters,
         ).pack(side='left')
+
+
+        controls = ctk.CTkFrame(filter_controls, fg_color='transparent')
+        controls.pack(side="right", padx=8, pady=(8, 4))
+
+        ctk.CTkLabel(controls, text='Sort by:').pack(side='left', padx=(0,6))
+        self.sort_var = ctk.StringVar(value='Newest')
+        self.sort_menu = ctk.CTkOptionMenu(
+            controls,
+            values = ['Newest', 'Oldest', 'Item(A-Z)', 'Largest Change'],
+            variable = self.sort_var,
+            command = lambda choice: self.render_rows(),
+            width=145
+        )
+        self.sort_menu.pack(side='right')
 
         #table headers
         header= ctk.CTkFrame(self, corner_radius=0, fg_color=('gray85', 'gray20'))
@@ -137,7 +131,6 @@ class HistoryPanel(ctk.CTkFrame):
             derived = sorted({(r.get('category') or '').strip() for r in self.rows if r.get('category')})
             values = ['All', *derived]
 
-        #self.category_menu.configure(values=values)
         if self.category_var.get() not in values:
             self.category_var.set('All')
 
