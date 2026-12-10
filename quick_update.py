@@ -6,7 +6,6 @@ from list import get_stock_status, notify_stock_changes
 
 
 def clamp_quantity(value) -> int:
-    """Stock can't go below zero. Bad input becomes None (caller ignores it)."""
     try:
         return max(0, int(str(value).strip()))
     except (TypeError, ValueError):
@@ -26,7 +25,7 @@ class quick_update_panel(ctk.CTkFrame):
         self.pack_propagate(False)
 
         self.current_category = "All Categories"
-        self.rows = {}  # item id -> dict of widgets
+        self.rows = {}  
 
         header = ctk.CTkFrame(self, fg_color="transparent")
         header.pack(fill="x", pady=15, padx=20)
@@ -44,7 +43,6 @@ class quick_update_panel(ctk.CTkFrame):
         self.scroll_frame = ctk.CTkScrollableFrame(self, fg_color="transparent")
         self.scroll_frame.pack(fill="both", expand=True, padx=15, pady=(0, 10))
 
-    # called by main.py when the sidebar selection changes or this tab opens
     def filter_by_category(self, category_name: str):
         self.current_category = category_name
         self.refresh()
@@ -81,7 +79,6 @@ class quick_update_panel(ctk.CTkFrame):
         ctk.CTkLabel(frame, text=name, font=("Segoe UI", 15, "bold")).pack(
             side="left", padx=10, pady=10)
 
-        # controls on the right, packed right-to-left
         set_btn = ctk.CTkButton(frame, text="Set", width=45,
                                 fg_color="#3B82F6", hover_color="#2563EB",
                                 command=lambda i=item["id"]: self._set_from_entry(i))
@@ -121,7 +118,6 @@ class quick_update_panel(ctk.CTkFrame):
         widgets["qty"].configure(text=str(item["quantity"]))
         widgets["status"].configure(text=status, text_color=STATUS_COLORS[status])
 
-    # ---- actions ----
 
     def _change(self, item_id, delta):
         item = inventory_db.get_item_by_id(item_id)
@@ -150,8 +146,8 @@ class quick_update_panel(ctk.CTkFrame):
         inventory_db.update_item(
             item["id"],
             item["name"],
-            item["quantity"],   # old quantity
-            new_qty,            # new quantity
+            item["quantity"],   
+            new_qty,            
             item["price"],
             item.get("low_stock", 0),
         )
