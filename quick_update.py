@@ -9,7 +9,7 @@ def clamp_quantity(value) -> int:
     try:
         return max(0, int(str(value).strip()))
     except (TypeError, ValueError):
-        return None
+        return 0
 
 
 STATUS_COLORS = {
@@ -36,12 +36,15 @@ class quick_update_panel(ctk.CTkFrame):
 
         self.search_var = ctk.StringVar()
         self.search_var.trace_add("write", lambda *_: self.refresh())
-        self.search_entry = ctk.CTkEntry(header, width=200, placeholder_text="Search items",
-                                         textvariable=self.search_var)
+        self.search_entry = ctk.CTkEntry(header, width=200, placeholder_text="Search Items")
+                                         #textvariable=self.search_var)
         self.search_entry.pack(side="right")
+        self.search_entry.bind("<KeyRelease>", lambda*_: self.refresh()) #TODO
 
         self.scroll_frame = ctk.CTkScrollableFrame(self, fg_color="transparent")
         self.scroll_frame.pack(fill="both", expand=True, padx=15, pady=(0, 10))
+
+        self.refresh()
 
     def filter_by_category(self, category_name: str):
         self.current_category = category_name
@@ -53,7 +56,7 @@ class quick_update_panel(ctk.CTkFrame):
             items = inventory_db.get_all_items()
         else:
             items = inventory_db.get_items_by_category(name.capitalize())
-        query = self.search_var.get().strip().lower()
+        query = self.search_entry.get().strip().lower()
         if query:
             items = [i for i in items if query in i["name"].lower()]
         return items
