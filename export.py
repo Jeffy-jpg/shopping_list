@@ -17,12 +17,11 @@ class ExportPanel(ctk.CTkFrame):
     def __init__(self, master):
         super().__init__(master, corner_radius=8, fg_color="#1e1e1e")
         self.current_category = "All Categories"
-        self.extras = []          # items added by hand (not saved to the inventory)
-        self.selected = {}        # row key -> BooleanVar (is the row ticked for export?)
+        self.extras = []          
+        self.selected = {}        
         self.row_frames = []
         self._next_extra_id = 1
 
-        # ---- header ----
         header = ctk.CTkFrame(self, fg_color="transparent")
         header.pack(fill="x", pady=(15, 5), padx=20)
         self.title_label = ctk.CTkLabel(header, text="Export List",
@@ -33,7 +32,6 @@ class ExportPanel(ctk.CTkFrame):
                       font=("Segoe UI", 12, "bold"),
                       command=self.open_add_popup).pack(side="right", padx=10)
 
-        # ---- options ----
         options = ctk.CTkFrame(self, fg_color="transparent")
         options.pack(fill="x", padx=20, pady=(0, 5))
 
@@ -48,7 +46,6 @@ class ExportPanel(ctk.CTkFrame):
         self.summary = ctk.CTkLabel(self, text="", font=("Segoe UI", 12, "italic"))
         self.summary.pack(anchor="w", padx=20, pady=(0, 5))
 
-        # ---- bottom bar (packed before the list so it always stays visible) ----
         bottom = ctk.CTkFrame(self, fg_color="transparent")
         bottom.pack(side="bottom", fill="x", padx=20, pady=(5, 15))
 
@@ -63,18 +60,15 @@ class ExportPanel(ctk.CTkFrame):
         self.status = ctk.CTkLabel(bottom, text="", font=("Segoe UI", 12))
         self.status.pack(side="left", padx=15)
 
-        # ---- list view ----
         self.scroll_frame = ctk.CTkScrollableFrame(self, fg_color="transparent")
         self.scroll_frame.pack(fill="both", expand=True, padx=15, pady=(0, 5))
 
         self.refresh()
 
-    # called by main.py when the sidebar selection changes or this tab opens
     def filter_by_category(self, category_name: str):
         self.current_category = category_name
         self.refresh()
 
-    # ---------- data ----------
 
     def _is_all(self):
         return str(self.current_category).strip().lower() in ("", "all categories", "all")
@@ -107,7 +101,6 @@ class ExportPanel(ctk.CTkFrame):
         return [r for r in rows if self.selected.get(self._key(r)) is None
                 or self.selected[self._key(r)].get()]
 
-    # ---------- list view ----------
 
     def refresh(self):
         for frame in self.row_frames:
@@ -120,9 +113,7 @@ class ExportPanel(ctk.CTkFrame):
             self.summary.configure(text=f"Could not read inventory: {e}")
             return
 
-        # forget ticks for items that dropped off the list (e.g. restocked), so they
-        # come back ticked if they run low again
-        # (checked against every category so switching category keeps your ticks)
+
         live_keys = {self._key(r) for r in
                      select_items(inventory_db.get_all_items(), self.mode.get())} | \
                     {self._key(r) for r in self.extras}
@@ -170,7 +161,6 @@ class ExportPanel(ctk.CTkFrame):
             return
         self.summary.configure(text=f"{count} of {total} items ticked for export")
 
-    # ---------- adding one-off items ----------
 
     def open_add_popup(self):
         AddExportItemModal(self)
@@ -188,7 +178,6 @@ class ExportPanel(ctk.CTkFrame):
         self.selected.pop(("extra", eid), None)
         self.refresh()
 
-    # ---------- exporting ----------
 
     def _export(self, kind):
         try:
@@ -217,7 +206,6 @@ class ExportPanel(ctk.CTkFrame):
 
 
 class AddExportItemModal(ctk.CTkToplevel):
-    """Add one item to the export list. Pick an inventory item or type a new name."""
 
     def __init__(self, panel):
         super().__init__(panel)
