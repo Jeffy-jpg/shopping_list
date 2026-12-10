@@ -22,31 +22,8 @@ class HistoryPanel(ctk.CTkFrame):
         self.grid_rowconfigure(3, weight=1)
         self.grid_columnconfigure(0, weight=1)
 
-        #category filter menu and sort menu
-        controls = ctk.CTkFrame(self, fg_color='transparent')
-        controls.grid(row=0, column=0, sticky='ew', padx=8, pady=(8, 4))
-
-        ctk.CTkLabel(controls, text='Category').pack(side='left', padx=(0,6))
         self.category_var = ctk.StringVar(value='All')
-        self.category_menu = ctk.CTkOptionMenu(
-            controls,
-            values = ['All'],
-            variable = self.category_var,
-            command = lambda choice:self.render_rows(),
-            width=140,
-        )
-        self.category_menu.pack(side='left', padx=(0,10))
-
-        ctk.CTkLabel(controls, text='Sort by:').pack(side='left', padx=(0,6))
-        self.sort_var = ctk.StringVar(value='Newest')
-        self.sort_menu = ctk.CTkOptionMenu(
-            controls,
-            values = ['Newest', 'Oldest', 'Item(A-Z)', 'Largest Change'],
-            variable = self.sort_var,
-            command = lambda choice: self.render_rows(),
-            width=145
-        )
-        self.sort_menu.pack(side='left')
+    
 
         #filter control bar
         filter_controls = ctk.CTkFrame(self, fg_color='transparent')
@@ -85,6 +62,21 @@ class HistoryPanel(ctk.CTkFrame):
             width=65,
             command=self.clear_filters,
         ).pack(side='left')
+
+
+        controls = ctk.CTkFrame(filter_controls, fg_color='transparent')
+        controls.pack(side="right", padx=8, pady=(8, 4))
+
+        ctk.CTkLabel(controls, text='Sort by:').pack(side='left', padx=(0,6))
+        self.sort_var = ctk.StringVar(value='Newest')
+        self.sort_menu = ctk.CTkOptionMenu(
+            controls,
+            values = ['Newest', 'Oldest', 'Item(A-Z)', 'Largest Change'],
+            variable = self.sort_var,
+            command = lambda choice: self.render_rows(),
+            width=145
+        )
+        self.sort_menu.pack(side='right')
 
         #table headers
         header= ctk.CTkFrame(self, corner_radius=0, fg_color=('gray85', 'gray20'))
@@ -139,7 +131,6 @@ class HistoryPanel(ctk.CTkFrame):
             derived = sorted({(r.get('category') or '').strip() for r in self.rows if r.get('category')})
             values = ['All', *derived]
 
-        self.category_menu.configure(values=values)
         if self.category_var.get() not in values:
             self.category_var.set('All')
 
@@ -238,7 +229,9 @@ class HistoryPanel(ctk.CTkFrame):
                     fg_color=row_bg,
                 )
                 cell.grid(row=row_idx, column = col_idx, sticky='nsew')
-                ctk.CTkLabel(cell, text=text, anchor='w').pack(fill='x', padx=8, pady=5)
+                lbl = ctk.CTkLabel(cell, text=text, anchor='w')
+                lbl.pack(fill='x', padx=8, pady=5)
+                ToolTip(lbl, text)
 
     #fetch up to date history info
     def refresh_hist(self):
@@ -250,3 +243,63 @@ class HistoryPanel(ctk.CTkFrame):
         target = "All" if category_name == "All Categories" else category_name
         self.category_var.set(target)
         self.render_rows()
+
+class ToolTip:
+    def __init__(self, widget, text:str,delay: int = 300):
+        self.widget = widget
+        self.text = text
+        self.delay = delay 
+        self.tooltip_window = None
+        self.after_id = None
+
+        self.widget.bind("<Enter>", self.schedule_tip, add = "+")
+        self.widget.bind("<Leave>", self.cancel_and_hide, add = "+")
+        self.widget.bind("<ButtonPress>", self.cancel_and_hide, add = "+")
+        self.widget.bind("<Destroy>", self.cancel_and_hide, add = "+")
+
+
+    def schedule_tip(self, event = None):
+        self.cancel_timer()
+        self.after_id = self.widget.after(self.delay, self.show_tip)
+
+    def cancel_timer(self):
+        if self.after_id:
+            self.widget.after_cancel(self.after_id)
+            self.after_id = None
+
+    def show_tip(self, event = None):
+        if self.tooltip_window or not self.text or self.text == "-":
+            return
+
+        #verify mouse position
+        x_root, y_root = self.widget.winfo_pointerxy()
+        hovered = self.widget.winfo_containing(x_root, y_root)
+        if hovered is not self.widget and hovered not in self.widget.winfo_children():
+            return
+
+        #cursor position
+        x = self.widget.winfo_rootx() + 15
+        y = self.widget.winfo_rooty() + self.widget.winfo_height() + 4
+
+        self.tooltip_window = tw = ctk.CTkToplevel(self.widget)
+        tw.wm_overrideredirect(True) #remove window borders
+        tw.attributes("-topmost", True)
+        tw.wm_geometry(f"+{x}+{y}")
+
+        tw.bind("<Leave>", self. cancel_and_hide)
+
+        label = ctk.CTkLabel(tw, text = self.text, fg_color="#0F172A", text_color="#F8FAFC",
+                             corner_radius=6, padx=10, pady=5, font=("Segoe UI", 12), 
+                             wraplength=260, justify = "left")
+        label.pack()
+
+    def hide_tip(self, event=None):
+        if self.tooltip_window:
+            self.tooltip_window.destroy()
+            self.tooltip_window = None
+
+    def cancel_and_hide(self, event = None):
+        self.cancel_timer()
+        if self.tooltip_window:
+            self.tooltip_window.destroy()
+            self.tooltip_window = None

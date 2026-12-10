@@ -14,7 +14,7 @@ class CategorySidebar(ctk.CTkFrame):
         self.button_widget = []
         self.selected_category = "All Categories"
 
-        self.category_title = ctk.CTkLabel(self, text="Shopping Categories",
+        self.category_title = ctk.CTkLabel(self, text="Category Selection",
                                             font=("Segoe UI", 18, "bold"),
                                             fg_color="transparent",
                                             text_color= "#FFFFFF", 
