@@ -128,7 +128,7 @@ class App(ctk.CTk):
         if self.showing_main == "history":
             self.history_frame.filter_by_category(category_name)
         elif self.showing_main == "export":
-            self.history_frame.filter_by_category(category_name)
+            self.export_frame.filter_by_category(category_name)
         elif self.showing_main == "quick_update":
             self.quick_update_frame.filter_by_category(category_name)
         else:
