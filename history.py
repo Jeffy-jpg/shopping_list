@@ -229,7 +229,9 @@ class HistoryPanel(ctk.CTkFrame):
                     fg_color=row_bg,
                 )
                 cell.grid(row=row_idx, column = col_idx, sticky='nsew')
-                ctk.CTkLabel(cell, text=text, anchor='w').pack(fill='x', padx=8, pady=5)
+                lbl = ctk.CTkLabel(cell, text=text, anchor='w')
+                lbl.pack(fill='x', padx=8, pady=5)
+                ToolTip(lbl, text)
 
     #fetch up to date history info
     def refresh_hist(self):
@@ -241,3 +243,37 @@ class HistoryPanel(ctk.CTkFrame):
         target = "All" if category_name == "All Categories" else category_name
         self.category_var.set(target)
         self.render_rows()
+
+class ToolTip:
+    def __init__(self, widget, text: str):
+        self.widget = widget
+        self.text = text
+        self.tooltip_window = None
+
+        self.widget.bind("<Enter>", self.show_tip)
+        self.widget.bind("<Leave>", self.hide_tip)
+
+    def show_tip(self, event = None):
+        if self.tooltip_window or not self.text or self.text == "-":
+            return
+
+        #cursor position
+        x = self.widget.winfo_rootx() + 15
+        y = self.widget.winfo_rooty() + self.widget.winfo_height() + 4
+
+        self.tooltip_window = tw = ctk.CTkToplevel(self.widget)
+        tw.wm_overrideredirect(True) #remove window borders
+        tw.attributes("-topmost", True)
+        tw.wm_geometry(f"+{x}+{y}")
+
+        label = ctk.CTkLabel(tw, text = self.text, fg_color="#0F172A", text_color="#F8FAFC",
+                             corner_radius=6, padx=10, pady=5, font=("Segoe UI", 12), 
+                             wraplength=260, justify = "left")
+        label.pack()
+
+    def hide_tip(self, event=None):
+        if self.tooltip_window:
+            self.tooltip_window.destroy()
+            self.tooltip_window = None
+
+
