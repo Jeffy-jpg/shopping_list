@@ -89,6 +89,21 @@ def book_check() -> list[dict]:
                 }
             )
             continue
+
+        #ensure all items where the recent history entry lists it as deleted have been removed from the inventory table
+        action = (hist.get('action') or '').strip().lower()
+        if action == 'deleted':
+            discrepancies.append(
+                {
+                    'item_key': item_id,
+                    'name': inv['name'],
+                    'category': inv['category'],
+                    'reason': 'listed as deleted in history but still in inventory',
+                    'inventory_qty': inv['quantity'],
+                    'history_quantity': hist['new_quantity'],
+                }
+            )
+            continue
         
         #ensure stock in inventory table matches final stock figure in last history entry for each item
         if inv['quantity'] != hist['new_quantity']:
