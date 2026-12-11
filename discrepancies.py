@@ -1,5 +1,12 @@
 import customtkinter as ctk
-from inventory_history import book_check
+from inventory_history import (
+    book_check,
+    resolve_del_in_hist_still_in_invent,
+    resolve_dupl_inven_keep_current,
+    resolve_missing_hist,
+    resolve_missing_inven,
+    resolve_qty_mismatch,
+)
 
 class discrepancies_panel(ctk.CTkFrame):
     def __init__(self, master):
@@ -132,9 +139,167 @@ class discrepancies_panel(ctk.CTkFrame):
                 command=lambda disc=item: self.on_resolve_click(disc),
             ).grid(row=0, column=2, sticky='e', padx=14, pady=10)
 
-    def on_resolve_click(self, discrepency: dict):
-        #resolution functions; to do
-        pass
+    def on_resolve_click(self, discrepancy: dict):
+        ResolveDiscrepancyDialog(
+            self,
+            discrepancy=discrepancy,
+            on_resolved=self.load_discrepancies
+        )
+
+#resolution popup
+class ResolveDiscrepancyDialog(ctk.CTkToplevel):
+    def __init__(self, master, discrepancy: dict, on_resolved):
+        super().__init__(master)
+        self.title('Resolve Discrepancy')
+        reason = discrepancy.get('reason', 'Unknown issue')
+        is_restore_case = reason == 'missing from inventory table'
+
+        self.geometry('440x285' if is_restore_case else '420x230')
+        self.resizable(False, False)
+        self.transient(master.winfo_toplevel())
+        self.grab_set()
+
+        self.discrepancy = discrepancy
+        self.on_resolved = on_resolved
+        self.price_entry: ctk.CTkEntry | None = None
+
+        name = discrepancy.get('name')
+        inv_qty = discrepancy.get('inventory_qty')
+        hist_qty = discrepancy.get('history_qty')
+
+        ctk.CTkLabel(self, text=name, font=('Segoe UI', 15, 'bold')).pack(pady=(14,2))
+        ctk.CTkLabel(
+            self,
+            text=(
+                f'{reason} - Inv: {inv_qty if inv_qty is not None else "-"} | '
+                f'Hist: {hist_qty if hist_qty is not None else "-"}'
+            ),
+            font=('Segoe UI', 12),
+            text_color=('gray45', 'gray65'),
+        ).pack(pady=(0,10))
+
+        #price input for inventory restore
+        if is_restore_case:
+            price_row = ctk.CTkFrame(self, fg_color='transparent')
+            price_row.pack(fill='x', padx=24, pady=(0,6))
+
+            ctk.CTkLabel(
+                price_row,
+                text ='Price (for Restore):',
+                font=('Segoe UI', 12, 'bold'),
+            ).pack(side='left', padx=(0,10))
+
+            self.price_entry = ctk.CTkEntry(
+                price_row,
+                placeholder_text='0.00',
+                width=140,
+            )
+            self.price_entry.insert(0,'0.00')
+            self.price_entry.pack(side='left')
+
+        self.error_lbl = ctk.CTkLabel(
+            self,
+            text='',
+            font=('Segoe UI', 11, 'bold'),
+            text_color=('#dc2626', '#f87171'),
+        )
+        self.error_lbl.pack(pady=(0,6))
+
+        opt_a_text, opt_b_text = self.labels_for_reason(reason)
+
+        ctk.CTkButton(
+            self,
+            text=opt_a_text,
+            height=34,
+            command=lambda: self.apply('to_history'),
+        ).pack(fill='x', padx=24, pady=(0,8))
+
+        ctk.CTkButton(
+            self,
+            text=opt_b_text,
+            height=34,
+            fg_color=('#374151','#3f3f46'),
+            hover_color=('#4b5563', '#52525b'),
+            command=lambda: self.apply('to_inventory'),
+        ).pack(fill='x', padx=24, pady=(0,10))
+
+        ctk.CTkButton(
+            self, text='Cancel',
+            height=28,
+            fg_color='transparent',
+            border_width=1,
+            command=self.destroy,
+        ).pack(pady=(0,8))
+
+    def labels_for_reason(self, reason:str) -> tuple[str, str]:
+        if reason == 'quantity mismatch':
+            return('Log Reconciliation in History', 'Update Inventory to History Qty')
+        if reason == 'missing from history table':
+            return('Log Baseline Entry in History', 'Remove Item from Inventory')
+        if reason == 'missing from inventory table':
+            return('Mark Deleted in History', 'Restore to Inventory')
+        if reason == 'deleted in history but still in inventory':
+            return('Log Restore entry in History', 'Delete Item from Inventory')
+        if reason == 'duplicate inventory name':
+            return('Log Reconciliation Note(No Delete)', 'Delete This Duplicate Row')
+        return ('Reconcile in History', 'Adjust Inventory')
+
+    def parse_price(self) -> float | None:
+        if self.price_entry is None:
+            return 0.0
+        raw = self.price_entry.get().strip()
+        if not raw:
+            self.error_lbl.configure(text='Enter a price before restoring to inventory')
+            return None
+
+        try:
+            price = float(raw)
+        except ValueError:
+            self.error_lbl.configure(text='Price must be a valid number (e.g. 25.25).')
+            return None
+
+        if price < 0:
+            self.error_lbl.configure(text='Price Cannot be negative')
+            return None
+
+        self.error_lbl.configure(text='')
+        return price
+
+    def apply(self, direction: str):
+        reason = self.discrepancy.get('reason')
+        item_id = self.discrepancy.get('item_key')
+        name = self.discrepancy.get('name')
+        category = self.discrepancy.get('category') or 'Uncategorized'
+        inv_qty = self.discrepancy.get('inventory_qty')
+        hist_qty = self.discrepancy.get('history_qty')
+
+        price = 0.0
+        if reason == 'missing from inventory table' and direction == 'to_inventory':
+            parsed_price = self.parse_price()
+            if parsed_price is None:
+                return
+            price = parsed_price
+
+        if reason == 'quantity mismatch':
+            resolve_qty_mismatch(item_id, direction, inv_qty or 0, hist_qty or 0)
+        elif reason == 'missing from history table':
+            resolve_missing_hist(item_id, direction, inv_qty or 0)
+        elif reason == 'missing from inventory table':
+            resolve_missing_inven(
+                item_id,
+                direction,
+                name=name,
+                category=category,
+                history_qty=hist_qty,
+                price=price
+            )
+        elif reason == 'deleted in history but still in inventory':
+            resolve_del_in_hist_still_in_invent(item_id, direction, inv_qty or 0)
+        elif reason == 'duplicate inventory name' and direction == 'to_inventory':
+            resolve_dupl_inven_keep_current(item_id)
+
+        self.destroy()
+        self.on_resolved()
 
     #Temp placeholder. this is for the filter on the sidebar
     def filter_by_category(self, category_name: str):

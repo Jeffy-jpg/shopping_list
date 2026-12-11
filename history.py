@@ -186,9 +186,9 @@ class HistoryPanel(ctk.CTkFrame):
         elif sort_mode == 'Largest Change':
             filtered.sort(key=lambda row: abs(row.get('quantity_change') or 0), reverse=True)
         elif sort_mode == 'Oldest':
-            filtered.sort(key=lambda row: row.get('id', 0))
+            filtered.sort(key=lambda row: row.get('id') or 0)
         else:
-            filtered.sort(key=lambda row: row.get('id', 0), reverse=True)
+            filtered.sort(key=lambda row: row.get('id') or 0, reverse=True)
 
         return filtered
 
