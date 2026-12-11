@@ -14,7 +14,7 @@ class HistoryPanel(ctk.CTkFrame):
     ]
 
     def __init__(self, master, on_data_changed=None):
-        super().__init__(master, corner_radius=8, width = 690, height= 400,)
+        super().__init__(master, corner_radius=8, width = 690, height= 400, fg_color="#1e1e1e")
         self.grid_propagate(False)
         self.on_data_changed = on_data_changed
         self.rows: list[dict] =[]
@@ -186,9 +186,9 @@ class HistoryPanel(ctk.CTkFrame):
         elif sort_mode == 'Largest Change':
             filtered.sort(key=lambda row: abs(row.get('quantity_change') or 0), reverse=True)
         elif sort_mode == 'Oldest':
-            filtered.sort(key=lambda row: row.get('id', 0))
+            filtered.sort(key=lambda row: row.get('id') or 0)
         else:
-            filtered.sort(key=lambda row: row.get('id', 0), reverse=True)
+            filtered.sort(key=lambda row: row.get('id') or 0, reverse=True)
 
         return filtered
 
